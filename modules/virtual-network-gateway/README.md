@@ -249,6 +249,22 @@ Type: `bool`
 
 Default: `false`
 
+### <a name="input_ignore_body_changes"></a> [ignore\_body\_changes](#input\_ignore\_body\_changes)
+
+Description: (Optional) Body paths of the virtual network gateway, in dot notation, that the `azapi` provider reads from Azure and keeps unchanged when it updates the gateway. Configuration at an ignored path is not sent to Azure. The value is write-only provider state, so a change takes effect only after an apply.
+
+- `network_virtual_network_gateways` - (Optional) Paths for the gateway. Default `["properties.natRules"]`, so gateway updates keep the NAT rules that exist in Azure, including rules created outside this module (for example with `azurerm_virtual_network_gateway_nat_rule`) and referenced by `egress_nat_rule_ids` or `ingress_nat_rule_ids`. Without this path an update to the gateway deletes every NAT rule. Setting a list replaces the default; include `properties.natRules` to keep that protection. An empty list turns it off. `properties.natRules` applies to VPN gateways only, because ExpressRoute gateways do not support NAT rules.
+
+Type:
+
+```hcl
+object({
+    network_virtual_network_gateways = optional(list(string), ["properties.natRules"])
+  })
+```
+
+Default: `{}`
+
 ### <a name="input_ip_configurations"></a> [ip\_configurations](#input\_ip\_configurations)
 
 Description: Map of IP Configurations to create for the Virtual Network Gateway.
