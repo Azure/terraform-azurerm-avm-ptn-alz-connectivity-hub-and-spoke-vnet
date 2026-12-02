@@ -1678,6 +1678,9 @@ DESCRIPTION
 
 variable "ignore_body_changes" {
   type = object({
+    network_virtual_network_gateways = optional(object({
+      network_virtual_network_gateways = optional(list(string), ["properties.natRules"])
+    }), {})
     virtual_networks = optional(list(string), [])
     virtual_networks_subnets = optional(object({
       virtual_networks_subnets = optional(list(string), [])
@@ -1688,8 +1691,10 @@ variable "ignore_body_changes" {
   })
   default     = {}
   description = <<DESCRIPTION
-(Optional) Body property paths on the hub virtual network resources that the `azapi` provider stops reconciling after creation, so an out-of-band controller such as Azure Virtual Network Manager or an Azure Policy `DeployIfNotExists` assignment can own them without producing perpetual drift. Paths use dot notation relative to the request body and cannot target individual list items.
+(Optional) Body property paths on the hub virtual network and virtual network gateway resources that the `azapi` provider stops reconciling after creation, so an out-of-band controller such as Azure Virtual Network Manager or an Azure Policy `DeployIfNotExists` assignment can own them without producing perpetual drift. Paths use dot notation relative to the request body and cannot target individual list items.
 
+- `network_virtual_network_gateways` - (Optional) An object with the following field:
+  - `network_virtual_network_gateways` - (Optional) Ignored body paths applied to every virtual network gateway. Default `["properties.natRules"]`, so gateway updates keep the NAT rules that exist in Azure, including rules created outside this module (for example with `azurerm_virtual_network_gateway_nat_rule`) and referenced by `egress_nat_rule_ids` or `ingress_nat_rule_ids`. Without this path an update to a VPN gateway deletes every NAT rule. Setting a list replaces the default; include `properties.natRules` to keep that protection. An empty list turns it off. `properties.natRules` applies to VPN gateways only.
 - `virtual_networks` - (Optional) Ignored body paths for every hub virtual network, for example `["tags"]`. Default `[]`.
 - `virtual_networks_subnets` - (Optional) An object with the following field:
   - `virtual_networks_subnets` - (Optional) Ignored body paths applied to every hub subnet, for example `["properties.routeTable"]`. A per-subnet `ignore_body_changes` value in `hub_virtual_networks.<key>.hub_virtual_network.subnets`, including an empty list, takes precedence over this shared value. Default `[]`.
@@ -1705,6 +1710,7 @@ DESCRIPTION
   validation {
     condition = alltrue([
       for path in concat(
+        var.ignore_body_changes.network_virtual_network_gateways.network_virtual_network_gateways,
         var.ignore_body_changes.virtual_networks,
         var.ignore_body_changes.virtual_networks_subnets.virtual_networks_subnets,
         var.ignore_body_changes.virtual_networks_virtual_network_peerings.virtual_networks_virtual_network_peerings
