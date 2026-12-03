@@ -66,6 +66,9 @@ locals {
   virtual_network_gateway_ignore_body_changes_paths = var.type == "Vpn" ? var.ignore_body_changes.network_virtual_network_gateways : [
     for path in var.ignore_body_changes.network_virtual_network_gateways : path if path != "properties.natRules"
   ]
+  # AzAPI fails to plan an empty tuple once state holds NAT rules, so type it as a list of objects.
+  # https://github.com/Azure/terraform-provider-azapi/blob/v2.14.0/internal/services/dynamic/dynamic.go
+  virtual_network_gateway_nat_rules_placeholder = slice(tolist([{ name = "" }]), 0, 0)
   virtual_network_gateway_properties = {
     # Common properties for all gateway types
     gatewayType = var.type
@@ -213,7 +216,7 @@ locals {
     ] : null
     # VPN Type
     vpnType  = var.vpn_type
-    natRules = contains(local.virtual_network_gateway_ignore_body_changes_paths, "properties.natRules") ? [] : null
+    natRules = contains(local.virtual_network_gateway_ignore_body_changes_paths, "properties.natRules") ? local.virtual_network_gateway_nat_rules_placeholder : null
     # Express Route specific properties
     allowRemoteVnetTraffic = var.type == "ExpressRoute" ? var.express_route_remote_vnet_traffic_enabled : null
     allowVirtualWanTraffic = var.type == "ExpressRoute" ? var.express_route_virtual_wan_traffic_enabled : null

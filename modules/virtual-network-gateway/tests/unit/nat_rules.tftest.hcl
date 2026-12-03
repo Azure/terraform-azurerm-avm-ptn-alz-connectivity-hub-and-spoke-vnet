@@ -28,6 +28,11 @@ run "vpn_gateway_keeps_nat_rules_by_default" {
   }
 
   assert {
+    condition     = azapi_resource.vgw.body.properties.natRules == slice(tolist([{ name = "" }]), 0, 0)
+    error_message = "The natRules placeholder must be a list of objects, because AzAPI cannot plan an empty tuple against a state that holds NAT rules."
+  }
+
+  assert {
     condition     = tolist(local.virtual_network_gateway_ignore_body_changes) == tolist(["properties.natRules"])
     error_message = "A VPN gateway must ignore properties.natRules by default so updates keep NAT rules managed outside the module."
   }
