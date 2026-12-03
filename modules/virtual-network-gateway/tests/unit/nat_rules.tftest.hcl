@@ -92,12 +92,66 @@ run "consumer_paths_replace_the_default" {
   }
 }
 
+run "vpn_paths_without_nat_rules_send_no_placeholder" {
+  command = apply
+
+  variables {
+    ignore_body_changes = {
+      network_virtual_network_gateways = ["tags"]
+    }
+  }
+
+  assert {
+    condition     = !contains(keys(azapi_resource.vgw.body.properties), "natRules")
+    error_message = "Without the natRules path the body must not send an empty natRules list."
+  }
+
+  assert {
+    condition     = tolist(local.virtual_network_gateway_ignore_body_changes) == tolist(["tags"])
+    error_message = "A consumer list without properties.natRules must be sent as given."
+  }
+}
+
+run "express_route_drops_only_the_nat_rules_path" {
+  command = apply
+
+  variables {
+    sku  = "ErGw1AZ"
+    type = "ExpressRoute"
+    ignore_body_changes = {
+      network_virtual_network_gateways = ["tags", "properties.natRules"]
+    }
+  }
+
+  assert {
+    condition     = !contains(keys(azapi_resource.vgw.body.properties), "natRules")
+    error_message = "An ExpressRoute gateway body must not gain a natRules placeholder."
+  }
+
+  assert {
+    condition     = tolist(local.virtual_network_gateway_ignore_body_changes) == tolist(["tags"])
+    error_message = "An ExpressRoute gateway must drop properties.natRules and keep the other paths."
+  }
+}
+
 run "empty_path_is_rejected" {
   command = plan
 
   variables {
     ignore_body_changes = {
       network_virtual_network_gateways = [" "]
+    }
+  }
+
+  expect_failures = [var.ignore_body_changes]
+}
+
+run "padded_path_is_rejected" {
+  command = plan
+
+  variables {
+    ignore_body_changes = {
+      network_virtual_network_gateways = [" properties.natRules"]
     }
   }
 

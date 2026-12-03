@@ -55,7 +55,7 @@ run "gateway_slot_defaults_to_nat_rules" {
   }
 }
 
-run "gateway_slot_accepts_consumer_paths" {
+run "gateway_slot_accepts_an_override" {
   command = plan
 
   variables {

@@ -201,8 +201,8 @@ DESCRIPTION
   nullable    = false
 
   validation {
-    condition     = alltrue([for path in var.ignore_body_changes.network_virtual_network_gateways : length(trimspace(path)) > 0])
-    error_message = "Every ignore_body_changes entry must be a non-empty body path in dot notation, for example \"properties.natRules\" or \"tags\"."
+    condition     = alltrue([for path in var.ignore_body_changes.network_virtual_network_gateways : length(trimspace(path)) > 0 && path == trimspace(path)])
+    error_message = "Every ignore_body_changes entry must be a non-empty body path in dot notation without leading or trailing spaces, for example \"properties.natRules\" or \"tags\"."
   }
 }
 
