@@ -34,6 +34,26 @@ Two other changes accompany this upgrade:
 - `bastion.parent_id` is the preferred way to place the bastion host in a specific resource group. When it is unset, `bastion.resource_group_name` remains a deprecated fallback for host placement and is still honoured for the bastion public IP.
 - `bastion.copy_paste_enabled` now defaults to `true`, matching the upstream module. Setting it to `false` requires the `Standard` or `Premium` SKU.
 
+## Associating existing NSGs with generated subnets
+
+Within a `hub_virtual_networks` entry, supply an existing NSG resource ID for the generated Bastion subnet or the default Private DNS Resolver inbound subnet:
+
+```terraform
+bastion = {
+  subnet_network_security_group_id = "/subscriptions/<subscription_id>/resourceGroups/<resource_group_name>/providers/Microsoft.Network/networkSecurityGroups/<bastion_nsg_name>"
+}
+
+private_dns_resolver = {
+  subnet_network_security_group_id = "/subscriptions/<subscription_id>/resourceGroups/<resource_group_name>/providers/Microsoft.Network/networkSecurityGroups/<resolver_nsg_name>"
+}
+```
+
+Both IDs default to `null`, preserving the existing no-NSG configuration. Supplying an ID does not enable a disabled service or create an NSG. This module manages the subnet association, not the NSG or its rules; keep those under their existing owner. Removing an ID removes the configured association, so preserve the ID when adopting an existing subnet that must retain its NSG and review the plan before applying.
+
+Configure all [required Bastion ingress and egress rules](https://learn.microsoft.com/azure/bastion/bastion-nsg) before attaching its NSG. Missing rules can interrupt connectivity and platform updates. Resolver rules must allow the intended DNS query traffic; review the [resolver subnet requirements](https://learn.microsoft.com/azure/dns/dns-private-resolver-overview#subnet-restrictions), and verify DNS resolution after applying.
+
+The resolver ID applies only to the generated default inbound endpoint subnet when `enabled_resources.private_dns_resolver` and `private_dns_resolver.default_inbound_endpoint_enabled` are both `true`. For custom inbound endpoint subnets declared under `hub_virtual_network.subnets`, use the existing `network_security_group = { id = "<existing_nsg_resource_id>" }` subnet setting. This option does not configure outbound endpoint subnets.
+
 ## Configuring subnet Service Endpoints
 
 Configure subnet Service Endpoints with the names-only `service_endpoints` set of service names:
