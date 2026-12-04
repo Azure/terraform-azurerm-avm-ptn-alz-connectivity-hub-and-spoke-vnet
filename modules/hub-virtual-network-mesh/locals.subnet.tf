@@ -41,9 +41,11 @@ locals {
       service_endpoints                             = toset([])
       service_endpoint_policies                     = null
       delegation                                    = null
-      route_table                                   = { id = v.firewall.subnet_route_table_id != null ? v.firewall.subnet_route_table_id : local.firewall_route_table_ids[k] }
-      default_outbound_access_enabled               = v.firewall.subnet_default_outbound_access_enabled
-      ignore_body_changes                           = var.ignore_body_changes.virtual_networks_subnets.virtual_networks_subnets
+      route_table = v.firewall.subnet_route_table_id != null ? { id = v.firewall.subnet_route_table_id } : (
+        local.create_route_tables_firewall[k] ? { id = local.firewall_route_table_ids[k] } : null
+      )
+      default_outbound_access_enabled = v.firewall.subnet_default_outbound_access_enabled
+      ignore_body_changes             = var.ignore_body_changes.virtual_networks_subnets.virtual_networks_subnets
     } if v.firewall != null
   }
   subnets = merge(local.user_subnets, local.firewall_subnets, local.firewall_management_subnets)
