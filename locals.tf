@@ -7,7 +7,7 @@ locals {
       location                      = value.location
       ddos_protection_plan_id       = local.ddos_protection_plan_id != null ? local.ddos_protection_plan_id : value.hub_virtual_network.ddos_protection_plan_id
       firewall                      = local.firewalls[key]
-      subnets                       = merge(local.subnets[key], value.hub_virtual_network.subnets)
+      subnets                       = merge(local.subnets[key], local.hub_user_subnets[key])
       address_space                 = coalesce(value.hub_virtual_network.address_space, [local.virtual_network_default_ip_prefixes[key]])
       routing_address_space         = coalesce(value.hub_virtual_network.routing_address_space, [value.default_hub_address_space])
       route_table_name_firewall     = coalesce(value.hub_virtual_network.route_table_name_firewall, local.default_names[key].route_table_firewall_name)

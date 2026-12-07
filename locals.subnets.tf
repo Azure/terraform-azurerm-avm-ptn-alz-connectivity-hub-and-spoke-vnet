@@ -8,6 +8,7 @@ locals {
         id                           = null
         assign_generated_route_table = false
       }
+      network_security_group          = local.bastion_network_security_group_associations[key]
       default_outbound_access_enabled = value.bastion.subnet_default_outbound_access_enabled
     } } if local.bastions_enabled[key]
   }

@@ -191,3 +191,27 @@ module "bastion_host" {
   tunneling_enabled         = each.value.bastion_settings.tunneling_enabled
   zones                     = each.value.zones
 }
+
+module "network_security_groups" {
+  source   = "Azure/avm-res-network-networksecuritygroup/azurerm"
+  version  = "0.7.0"
+  for_each = local.network_security_groups
+
+  location         = each.value.location
+  name             = each.value.name
+  parent_id        = each.value.parent_id
+  enable_telemetry = var.enable_telemetry
+  security_rules   = each.value.security_rules
+  tags             = each.value.tags
+}
+
+# The network security group module creates security rules as separate child resources. Azure only
+# accepts a network security group on AzureBastionSubnet when the required rules already exist, so
+# subnets reference the ID through this resource, which completes only after every rule exists.
+resource "terraform_data" "network_security_group_ready" {
+  for_each = local.network_security_groups
+
+  input = module.network_security_groups[each.key].resource_id
+
+  depends_on = [module.network_security_groups]
+}
