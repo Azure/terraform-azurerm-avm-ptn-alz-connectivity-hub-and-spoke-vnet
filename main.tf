@@ -55,7 +55,7 @@ module "virtual_network_gateway" {
 
 module "gateway_route_table" {
   source   = "Azure/avm-res-network-routetable/azurerm"
-  version  = "0.6.0"
+  version  = "0.7.0"
   for_each = local.gateway_route_table
 
   location                      = each.value.location
@@ -68,7 +68,7 @@ module "gateway_route_table" {
 
 module "gateway_route_table_routes" {
   source   = "Azure/avm-res-network-routetable/azurerm//modules/route"
-  version  = "0.5.0"
+  version  = "0.7.0"
   for_each = local.gateway_route_table_routes_flattened
 
   address_prefix      = each.value.address_prefix
