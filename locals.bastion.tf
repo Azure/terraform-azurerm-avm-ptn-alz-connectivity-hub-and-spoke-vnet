@@ -8,6 +8,7 @@ locals {
       name                = coalesce(value.bastion.bastion_public_ip.name, local.default_names[key].bastion_host_public_ip_name)
       location            = value.location
       resource_group_name = coalesce(value.bastion.bastion_public_ip.resource_group_name, value.bastion.resource_group_name, local.hub_virtual_networks_resource_group_names[key])
+      parent_id           = "/subscriptions/${provider::azapi::parse_resource_id("Microsoft.Resources/resourceGroups", coalesce(value.default_parent_id, value.hub_virtual_network.parent_id)).subscription_id}/resourceGroups/${coalesce(value.bastion.bastion_public_ip.resource_group_name, value.bastion.resource_group_name, local.hub_virtual_networks_resource_group_names[key])}"
       tags                = coalesce(value.bastion.bastion_public_ip.tags, var.tags, {})
       zones               = coalesce(value.bastion.bastion_public_ip.zones, local.availability_zones[key])
       public_ip_settings  = value.bastion.bastion_public_ip

@@ -623,37 +623,37 @@ The following Modules are called:
 
 Source: Azure/avm-res-network-publicipaddress/azurerm
 
-Version: 0.2.0
+Version: 0.3.0
 
 ### <a name="module_fw_management_ips"></a> [fw\_management\_ips](#module\_fw\_management\_ips)
 
 Source: Azure/avm-res-network-publicipaddress/azurerm
 
-Version: 0.2.0
+Version: 0.3.0
 
 ### <a name="module_fw_policies"></a> [fw\_policies](#module\_fw\_policies)
 
 Source: Azure/avm-res-network-firewallpolicy/azurerm
 
-Version: 0.3.3
+Version: 0.4.0
 
 ### <a name="module_hub_firewalls"></a> [hub\_firewalls](#module\_hub\_firewalls)
 
 Source: Azure/avm-res-network-azurefirewall/azurerm
 
-Version: 0.4.0
+Version: 0.5.0
 
 ### <a name="module_hub_routing_firewall"></a> [hub\_routing\_firewall](#module\_hub\_routing\_firewall)
 
 Source: Azure/avm-res-network-routetable/azurerm
 
-Version: 0.3.1
+Version: 0.6.0
 
 ### <a name="module_hub_routing_user_subnets"></a> [hub\_routing\_user\_subnets](#module\_hub\_routing\_user\_subnets)
 
 Source: Azure/avm-res-network-routetable/azurerm
 
-Version: 0.3.1
+Version: 0.6.0
 
 ### <a name="module_hub_virtual_network_peering"></a> [hub\_virtual\_network\_peering](#module\_hub\_virtual\_network\_peering)
 
@@ -677,7 +677,7 @@ Version: 0.22.2
 
 Source: Azure/avm-res-network-natgateway/azurerm
 
-Version: 0.3.2
+Version: 0.4.0
 
 <!-- markdownlint-disable-next-line MD041 -->
 ## Data Collection

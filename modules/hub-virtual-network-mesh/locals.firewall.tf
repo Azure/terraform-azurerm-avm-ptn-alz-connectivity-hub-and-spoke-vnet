@@ -61,6 +61,7 @@ locals {
         location                = var.hub_virtual_networks[vnet_key].location
         name                    = coalesce(ip_config_value.public_ip_config.name, "pip-fw-${ip_config_value.public_ip_key}")
         resource_group_name     = ip_config_value.public_ip_resource_group_name
+        parent_id               = "/subscriptions/${provider::azapi::parse_resource_id("Microsoft.Resources/resourceGroups", var.hub_virtual_networks[vnet_key].parent_id).subscription_id}/resourceGroups/${ip_config_value.public_ip_resource_group_name}"
         ip_version              = ip_config_value.public_ip_config.ip_version
         sku_tier                = ip_config_value.public_ip_config.sku_tier
         tags                    = var.hub_virtual_networks[vnet_key].firewall.tags
@@ -78,6 +79,7 @@ locals {
       location                = vnet.location
       name                    = coalesce(vnet.firewall.management_ip_configuration.public_ip_config.name, "pip-fw-mgmt-${vnet_name}")
       resource_group_name     = coalesce(vnet.firewall.management_ip_configuration.public_ip_config.resource_group_name, local.resource_group_names[vnet_name])
+      parent_id               = "/subscriptions/${provider::azapi::parse_resource_id("Microsoft.Resources/resourceGroups", vnet.parent_id).subscription_id}/resourceGroups/${coalesce(vnet.firewall.management_ip_configuration.public_ip_config.resource_group_name, local.resource_group_names[vnet_name])}"
       ip_version              = vnet.firewall.management_ip_configuration.public_ip_config.ip_version
       sku_tier                = vnet.firewall.management_ip_configuration.public_ip_config.sku_tier
       tags                    = vnet.firewall.tags

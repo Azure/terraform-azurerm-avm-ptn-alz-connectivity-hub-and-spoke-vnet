@@ -7,6 +7,7 @@ locals {
     name                = coalesce(value.private_dns_resolver.name, local.default_names[key].private_dns_resolver_name)
     location            = value.location
     resource_group_name = coalesce(value.private_dns_resolver.resource_group_name, local.hub_virtual_networks_resource_group_names[key])
+    parent_id           = value.private_dns_resolver.resource_group_name != null ? "/subscriptions/${provider::azapi::parse_resource_id("Microsoft.Resources/resourceGroups", coalesce(value.default_parent_id, value.hub_virtual_network.parent_id)).subscription_id}/resourceGroups/${value.private_dns_resolver.resource_group_name}" : coalesce(value.default_parent_id, value.hub_virtual_network.parent_id)
     inbound_endpoints = local.private_dns_zones_enabled[key] && value.private_dns_resolver.default_inbound_endpoint_enabled ? merge(tomap({
       dns = {
         name                         = "dns"
