@@ -60,6 +60,7 @@ resource "azapi_resource" "vgw" {
     extendedLocation = local.extended_location
     properties       = local.virtual_network_gateway_properties_filtered
   }
+  ignore_body_changes    = local.virtual_network_gateway_ignore_body_changes
   response_export_values = ["properties.bgpSettings"]
   retry                  = var.retry
   tags                   = var.tags
