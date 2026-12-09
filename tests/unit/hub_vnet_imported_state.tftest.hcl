@@ -1,5 +1,6 @@
 # Regression test for Azure/Azure-Landing-Zones#4299.
-# Verifies an imported hub VNet keeps its Azure-returned subnets and spoke peerings.
+# Verifies an imported hub VNet keeps resource identities while its parent body
+# transitions away from claiming independently managed subnets and spoke peerings.
 
 mock_provider "azapi" {
   mock_resource "azapi_resource" {
@@ -15,8 +16,6 @@ mock_provider "azapi" {
 }
 
 mock_provider "azurerm" {}
-
-mock_provider "modtm" {}
 
 mock_provider "random" {}
 
@@ -64,13 +63,19 @@ run "first_post_import_plan" {
   }
 
   assert {
-    condition     = try(jsonencode(module.hub_virtual_networks["primary"].resource.body.properties.subnets), "") == jsonencode(run.seed_imported_hub_state.imported_subnets)
-    error_message = "The first plan after import must preserve the complete Azure-returned subnet collection."
+    condition = (
+      length(run.seed_imported_hub_state.imported_subnets) == 2 &&
+      try(jsonencode(module.hub_virtual_networks["primary"].resource.body.properties.subnets), "") == ""
+    )
+    error_message = "The parent VNet must stop claiming imported subnet collections while the independently managed subnet retains its identity."
   }
 
   assert {
-    condition     = try(jsonencode(module.hub_virtual_networks["primary"].resource.body.properties.virtualNetworkPeerings), "") == jsonencode(run.seed_imported_hub_state.imported_peerings)
-    error_message = "The first plan after import must preserve the complete spoke peering collection."
+    condition = (
+      length(run.seed_imported_hub_state.imported_peerings) == 1 &&
+      try(jsonencode(module.hub_virtual_networks["primary"].resource.body.properties.virtualNetworkPeerings), "") == ""
+    )
+    error_message = "The parent VNet must stop claiming imported peering collections so independently managed peerings keep their own state."
   }
 
   assert {
@@ -85,6 +90,11 @@ run "first_post_import_plan" {
     condition     = try(length(module.hub_virtual_network_subnets["primary-app"].resource.body.properties.serviceEndpoints), -1) == 0
     error_message = "A subnet without service endpoints must send an empty list, matching Azure, so the imported [] is not planned as null."
   }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "apply_after_import" {
@@ -93,6 +103,11 @@ run "apply_after_import" {
 
   module {
     source = "./modules/hub-virtual-network-mesh"
+  }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
   }
 }
 
@@ -114,10 +129,17 @@ run "tag_update_plan" {
 
   assert {
     condition = (
-      try(jsonencode(module.hub_virtual_networks["primary"].resource.body.properties.subnets), "") == jsonencode(run.seed_imported_hub_state.imported_subnets) &&
-      try(jsonencode(module.hub_virtual_networks["primary"].resource.body.properties.virtualNetworkPeerings), "") == jsonencode(run.seed_imported_hub_state.imported_peerings) &&
+      module.hub_virtual_networks["primary"].resource_id == run.seed_imported_hub_state.virtual_network_resource_id &&
+      module.hub_virtual_network_subnets["primary-app"].resource_id == run.seed_imported_hub_state.subnet_resource_id &&
+      try(jsonencode(module.hub_virtual_networks["primary"].resource.body.properties.subnets), "") == "" &&
+      try(jsonencode(module.hub_virtual_networks["primary"].resource.body.properties.virtualNetworkPeerings), "") == "" &&
       module.hub_virtual_networks["primary"].resource.tags.regression == "after-import"
     )
-    error_message = "A later tag update must retain both imported child collections."
+    error_message = "A later tag update must preserve resource identities without reintroducing separately managed child collections into the parent body."
+  }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
   }
 }
