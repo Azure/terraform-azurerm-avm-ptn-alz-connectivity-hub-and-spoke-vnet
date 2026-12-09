@@ -15,8 +15,6 @@ mock_provider "azapi" {
 
 mock_provider "random" {}
 
-mock_provider "modtm" {}
-
 variables {
   enable_telemetry = false
 }
@@ -59,6 +57,11 @@ run "service_endpoints_passed_through" {
     condition     = try(length(local.subnets["primary-none"].service_endpoints), -1) == 0
     error_message = "service_endpoints must be an empty set, not null, when no service endpoint input is set."
   }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "deprecated_service_endpoints_with_location_mapped_to_names" {
@@ -97,6 +100,11 @@ run "deprecated_service_endpoints_with_location_mapped_to_names" {
     condition     = local.subnets["primary-app"].service_endpoints == toset(["Microsoft.Storage", "Microsoft.KeyVault"])
     error_message = "service_endpoints_with_location must be mapped to service names."
   }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "both_service_endpoint_inputs_rejected" {
@@ -125,4 +133,9 @@ run "both_service_endpoint_inputs_rejected" {
   expect_failures = [
     var.hub_virtual_networks,
   ]
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }

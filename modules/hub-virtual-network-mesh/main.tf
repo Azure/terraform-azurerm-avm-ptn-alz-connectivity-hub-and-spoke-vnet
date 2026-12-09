@@ -1,6 +1,6 @@
 module "hub_virtual_networks" {
   source   = "Azure/avm-res-network-virtualnetwork/azurerm"
-  version  = "0.22.2"
+  version  = "0.23.0"
   for_each = var.hub_virtual_networks
 
   location      = each.value.location
@@ -27,7 +27,7 @@ module "hub_virtual_networks" {
 
 module "hub_virtual_network_subnets" {
   source   = "Azure/avm-res-network-virtualnetwork/azurerm//modules/subnet"
-  version  = "0.22.2"
+  version  = "0.23.0"
   for_each = local.subnets
 
   name                            = each.value.name
@@ -35,9 +35,11 @@ module "hub_virtual_network_subnets" {
   address_prefixes                = each.value.address_prefixes
   default_outbound_access_enabled = each.value.default_outbound_access_enabled
   delegation                      = each.value.delegation
+  enable_telemetry                = var.enable_telemetry
   ignore_body_changes = {
     virtual_networks_subnets = each.value.ignore_body_changes
   }
+  location                                      = var.hub_virtual_networks[each.value.virtual_network_key].location
   nat_gateway                                   = each.value.nat_gateway
   network_security_group                        = each.value.network_security_group
   private_endpoint_network_policies             = each.value.private_endpoint_network_policies
@@ -51,7 +53,7 @@ module "hub_virtual_network_subnets" {
 
 module "hub_virtual_network_peering" {
   source   = "Azure/avm-res-network-virtualnetwork/azurerm//modules/peering"
-  version  = "0.22.2"
+  version  = "0.23.0"
   for_each = local.peerings
 
   name                         = each.value.name
@@ -61,7 +63,9 @@ module "hub_virtual_network_peering" {
   allow_gateway_transit        = each.value.allow_gateway_transit
   allow_virtual_network_access = each.value.allow_virtual_network_access
   create_reverse_peering       = false
+  enable_telemetry             = var.enable_telemetry
   ignore_body_changes          = var.ignore_body_changes.virtual_networks_virtual_network_peerings
+  location                     = each.value.location
   retry                        = var.retry
   timeouts                     = var.timeouts
   use_remote_gateways          = each.value.use_remote_gateways

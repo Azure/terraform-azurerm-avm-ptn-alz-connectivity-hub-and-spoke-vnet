@@ -63,10 +63,6 @@ The following requirements are needed by this module:
 
 - <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) (~> 4.0)
 
-- <a name="requirement_modtm"></a> [modtm](#requirement\_modtm) (~> 0.3)
-
-- <a name="requirement_random"></a> [random](#requirement\_random) (~> 3.5)
-
 ## Resources
 
 The following resources are used by this module:
@@ -1897,25 +1893,25 @@ The following Modules are called:
 
 Source: Azure/avm-res-network-bastionhost/azurerm
 
-Version: 0.9.0
+Version: 0.10.0
 
 ### <a name="module_bastion_public_ip"></a> [bastion\_public\_ip](#module\_bastion\_public\_ip)
 
 Source: Azure/avm-res-network-publicipaddress/azurerm
 
-Version: 0.2.0
+Version: 0.3.0
 
 ### <a name="module_ddos_protection_plan"></a> [ddos\_protection\_plan](#module\_ddos\_protection\_plan)
 
 Source: Azure/avm-res-network-ddosprotectionplan/azurerm
 
-Version: 0.3.0
+Version: 0.4.0
 
 ### <a name="module_dns_resolver"></a> [dns\_resolver](#module\_dns\_resolver)
 
 Source: Azure/avm-res-network-dnsresolver/azurerm
 
-Version: 0.7.3
+Version: 0.9.0
 
 ### <a name="module_dns_resolver_policy"></a> [dns\_resolver\_policy](#module\_dns\_resolver\_policy)
 
@@ -1927,7 +1923,7 @@ Version:
 
 Source: Azure/avm-res-network-routetable/azurerm
 
-Version: 0.5.0
+Version: 0.6.0
 
 ### <a name="module_gateway_route_table_routes"></a> [gateway\_route\_table\_routes](#module\_gateway\_route\_table\_routes)
 
@@ -1951,7 +1947,7 @@ Version: 0.6.0
 
 Source: Azure/avm-ptn-network-private-link-private-dns-zones/azurerm
 
-Version: 0.23.2
+Version: 0.23.3
 
 ### <a name="module_regions"></a> [regions](#module\_regions)
 

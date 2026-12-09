@@ -55,7 +55,7 @@ module "virtual_network_gateway" {
 
 module "gateway_route_table" {
   source   = "Azure/avm-res-network-routetable/azurerm"
-  version  = "0.5.0"
+  version  = "0.6.0"
   for_each = local.gateway_route_table
 
   location                      = each.value.location
@@ -80,12 +80,12 @@ module "gateway_route_table_routes" {
 
 module "dns_resolver" {
   source   = "Azure/avm-res-network-dnsresolver/azurerm"
-  version  = "0.7.3"
+  version  = "0.9.0"
   for_each = local.private_dns_resolver
 
   location                    = each.value.location
   name                        = each.value.name
-  resource_group_name         = each.value.resource_group_name
+  parent_id                   = each.value.parent_id
   virtual_network_resource_id = module.hub_and_spoke_vnet.virtual_networks[each.key].id
   enable_telemetry            = var.enable_telemetry
   inbound_endpoints           = each.value.inbound_endpoints
@@ -96,7 +96,7 @@ module "dns_resolver" {
 
 module "private_dns_zones" {
   source   = "Azure/avm-ptn-network-private-link-private-dns-zones/azurerm"
-  version  = "0.23.2"
+  version  = "0.23.3"
   for_each = local.private_dns_zones
 
   location                                                   = each.value.location
@@ -133,24 +133,24 @@ module "private_dns_zone_auto_registration" {
 
 module "ddos_protection_plan" {
   source  = "Azure/avm-res-network-ddosprotectionplan/azurerm"
-  version = "0.3.0"
+  version = "0.4.0"
   count   = local.ddos_protection_plan_enabled ? 1 : 0
 
-  location            = local.ddos_protection_plan.location
-  name                = local.ddos_protection_plan.name
-  resource_group_name = local.ddos_protection_plan.resource_group_name
-  enable_telemetry    = var.enable_telemetry
-  tags                = local.ddos_protection_plan.tags
+  location         = local.ddos_protection_plan.location
+  name             = local.ddos_protection_plan.name
+  parent_id        = local.ddos_protection_plan.parent_id
+  enable_telemetry = var.enable_telemetry
+  tags             = local.ddos_protection_plan.tags
 }
 
 module "bastion_public_ip" {
   source   = "Azure/avm-res-network-publicipaddress/azurerm"
-  version  = "0.2.0"
+  version  = "0.3.0"
   for_each = local.bastion_host_public_ips
 
   location                = each.value.location
   name                    = each.value.name
-  resource_group_name     = each.value.resource_group_name
+  parent_id               = each.value.parent_id
   allocation_method       = each.value.public_ip_settings.allocation_method
   ddos_protection_mode    = each.value.public_ip_settings.ddos_protection_mode
   ddos_protection_plan_id = each.value.public_ip_settings.ddos_protection_plan_id
@@ -165,12 +165,12 @@ module "bastion_public_ip" {
   sku                     = each.value.public_ip_settings.sku
   sku_tier                = each.value.public_ip_settings.sku_tier
   tags                    = each.value.tags
-  zones                   = each.value.zones
+  zones                   = coalesce(each.value.zones, [])
 }
 
 module "bastion_host" {
   source   = "Azure/avm-res-network-bastionhost/azurerm"
-  version  = "0.9.0"
+  version  = "0.10.0"
   for_each = local.bastion_hosts
 
   location                  = each.value.location

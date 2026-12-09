@@ -6,6 +6,7 @@
 # `azurerm_public_ip`, that produced permanent drift and a failing destroy-and-recreate.
 
 mock_provider "azurerm" {}
+
 mock_provider "azapi" {
   mock_data "azapi_client_config" {
     defaults = {
@@ -13,8 +14,8 @@ mock_provider "azapi" {
     }
   }
 }
+
 mock_provider "random" {}
-mock_provider "modtm" {}
 
 run "ip_tags_reaches_default_and_management_public_ips" {
   command = plan
@@ -67,6 +68,11 @@ run "ip_tags_reaches_default_and_management_public_ips" {
     condition     = try(output.firewall_public_ip_configurations.management["primary"].ip_tags, null) == tomap({ FirstPartyUsage = "/Unprivileged" })
     error_message = "ip_tags was not forwarded to the fw_management_ips public IP module."
   }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "ip_tags_defaults_to_empty_map" {
@@ -115,5 +121,10 @@ run "ip_tags_defaults_to_empty_map" {
   assert {
     condition     = try(length(output.firewall_public_ip_configurations.management["primary"].ip_tags), null) == 0
     error_message = "ip_tags should default to an empty map for management public IPs (backwards compatibility)."
+  }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
   }
 }

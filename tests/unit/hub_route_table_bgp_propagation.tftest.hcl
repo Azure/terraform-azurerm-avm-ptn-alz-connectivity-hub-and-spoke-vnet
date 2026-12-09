@@ -5,6 +5,7 @@
 # the default behavior remains enabled.
 
 mock_provider "azurerm" {}
+
 mock_provider "azapi" {
   mock_data "azapi_client_config" {
     defaults = {
@@ -12,8 +13,8 @@ mock_provider "azapi" {
     }
   }
 }
+
 mock_provider "random" {}
-mock_provider "modtm" {}
 
 run "bgp_route_propagation_can_be_disabled" {
   command = plan
@@ -42,6 +43,11 @@ run "bgp_route_propagation_can_be_disabled" {
   assert {
     condition     = module.hub_routing_user_subnets["primary"].resource.bgp_route_propagation_enabled == false
     error_message = "Hub user subnet route table must disable BGP route propagation when route_table_user_subnets_bgp_propagation_enabled is false."
+  }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
   }
 }
 
@@ -72,6 +78,11 @@ run "bgp_route_propagation_defaults_to_enabled" {
     condition     = module.hub_routing_user_subnets["primary"].resource.bgp_route_propagation_enabled == true
     error_message = "Hub user subnet route table must keep BGP route propagation enabled by default."
   }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "bgp_route_propagation_can_be_enabled" {
@@ -101,5 +112,10 @@ run "bgp_route_propagation_can_be_enabled" {
   assert {
     condition     = module.hub_routing_user_subnets["primary"].resource.bgp_route_propagation_enabled == true
     error_message = "Hub user subnet route table must enable BGP route propagation when route_table_user_subnets_bgp_propagation_enabled is true."
+  }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
   }
 }

@@ -12,8 +12,6 @@ mock_provider "azapi" {
 
 mock_provider "azurerm" {}
 
-mock_provider "modtm" {}
-
 mock_provider "random" {}
 
 override_module {
@@ -66,6 +64,11 @@ run "firewall_enabled_policy_disabled" {
     condition     = local.firewall_policies["primary"] == null
     error_message = "Firewall policy must not be created when enabled_resources.firewall_policy is false."
   }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "firewall_and_policy_enabled" {
@@ -102,6 +105,11 @@ run "firewall_and_policy_enabled" {
   assert {
     condition     = local.firewall_policies["primary"] != null
     error_message = "Firewall policy should be created when enabled_resources.firewall_policy is true."
+  }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
   }
 }
 
@@ -143,5 +151,10 @@ run "firewall_policy_disabled_with_external_policy_id" {
   assert {
     condition     = local.firewalls["primary"].firewall_policy_id == "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-policy/providers/Microsoft.Network/firewallPolicies/external-policy"
     error_message = "External firewall policy ID should be preserved when module-managed firewall policy creation is disabled."
+  }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
   }
 }
