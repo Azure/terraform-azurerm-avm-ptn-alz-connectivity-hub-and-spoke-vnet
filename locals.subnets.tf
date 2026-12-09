@@ -4,6 +4,9 @@ locals {
       hub_network_key  = key
       address_prefixes = [coalesce(value.bastion.subnet_address_prefix, local.virtual_network_subnet_default_ip_prefixes[key]["bastion"])]
       name             = "AzureBastionSubnet"
+      network_security_group = value.bastion.subnet_network_security_group_id == null ? null : {
+        id = value.bastion.subnet_network_security_group_id
+      }
       route_table = {
         id                           = null
         assign_generated_route_table = false
@@ -28,6 +31,9 @@ locals {
       hub_network_key  = key
       address_prefixes = [coalesce(value.private_dns_resolver.subnet_address_prefix, local.virtual_network_subnet_default_ip_prefixes[key]["dns_resolver"])]
       name             = value.private_dns_resolver.subnet_name
+      network_security_group = value.private_dns_resolver.subnet_network_security_group_id == null ? null : {
+        id = value.private_dns_resolver.subnet_network_security_group_id
+      }
       route_table = {
         id                           = null
         assign_generated_route_table = false

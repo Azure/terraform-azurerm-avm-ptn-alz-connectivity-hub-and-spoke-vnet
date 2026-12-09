@@ -36,6 +36,26 @@ Two other changes accompany this upgrade:
 - `bastion.parent_id` is the preferred way to place the bastion host in a specific resource group. When it is unset, `bastion.resource_group_name` remains a deprecated fallback for host placement and is still honoured for the bastion public IP.
 - `bastion.copy_paste_enabled` now defaults to `true`, matching the upstream module. Setting it to `false` requires the `Standard` or `Premium` SKU.
 
+## Associating existing NSGs with generated subnets
+
+Within a `hub_virtual_networks` entry, supply an existing NSG resource ID for the generated Bastion subnet or the default Private DNS Resolver inbound subnet:
+
+```terraform
+bastion = {
+  subnet_network_security_group_id = "/subscriptions/<subscription_id>/resourceGroups/<resource_group_name>/providers/Microsoft.Network/networkSecurityGroups/<bastion_nsg_name>"
+}
+
+private_dns_resolver = {
+  subnet_network_security_group_id = "/subscriptions/<subscription_id>/resourceGroups/<resource_group_name>/providers/Microsoft.Network/networkSecurityGroups/<resolver_nsg_name>"
+}
+```
+
+Both IDs default to `null`, preserving the existing no-NSG configuration. Supplying an ID does not enable a disabled service or create an NSG. This module manages the subnet association, not the NSG or its rules; keep those under their existing owner. Removing an ID removes the configured association, so preserve the ID when adopting an existing subnet that must retain its NSG and review the plan before applying.
+
+Configure all [required Bastion ingress and egress rules](https://learn.microsoft.com/azure/bastion/bastion-nsg) before attaching its NSG. Missing rules can interrupt connectivity and platform updates. Resolver rules must allow the intended DNS query traffic; review the [resolver subnet requirements](https://learn.microsoft.com/azure/dns/dns-private-resolver-overview#subnet-restrictions), and verify DNS resolution after applying.
+
+The resolver ID applies only to the generated default inbound endpoint subnet when `enabled_resources.private_dns_resolver` and `private_dns_resolver.default_inbound_endpoint_enabled` are both `true`. For custom inbound endpoint subnets declared under `hub_virtual_network.subnets`, use the existing `network_security_group = { id = "<existing_nsg_resource_id>" }` subnet setting. This option does not configure outbound endpoint subnets.
+
 ## Configuring subnet Service Endpoints
 
 Configure subnet Service Endpoints with the names-only `service_endpoints` set of service names:
@@ -427,6 +447,7 @@ The following top level attributes are supported:
 
 - `bastion` - (Optional) An object with the following fields:
   - `subnet_address_prefix` - (Optional) The IPv4 address prefix to use for the Azure Bastion subnet in CIDR format. Must be named `AzureBastionSubnet` and be a part of the virtual network's address space.
+  - `subnet_network_security_group_id` - (Optional) The resource ID of an existing NSG to associate with the generated `AzureBastionSubnet`. Defaults to `null` (no NSG). The module does not manage the NSG or its rules; configure all [required Bastion NSG rules](https://learn.microsoft.com/azure/bastion/bastion-nsg) before associating it.
   - `subnet_default_outbound_access_enabled` - (Optional) Should the default outbound access be enabled for the Azure Bastion subnet? Default `false`.
   - `name` - (Optional) The name of the Azure Bastion resource.
   - `copy_paste_enabled` - (Optional) Should copy-paste be enabled for the Azure Bastion? Setting this to `false` requires the `Standard` or `Premium` SKU. Default `true`.
@@ -806,6 +827,7 @@ The following top level attributes are supported:
   - `enabled` - (Optional) Should the private DNS resolver be created? Default `false`.
   - `subnet_address_prefix` - (Optional) The IPv4 address prefix to use for the DNS resolver subnet in CIDR format. Must be a part of the virtual network's address space.
   - `subnet_name` - (Optional) The name of the DNS resolver subnet. Default `dns-resolver`.
+  - `subnet_network_security_group_id` - (Optional) The resource ID of an existing NSG to associate with the generated default inbound endpoint subnet. Defaults to `null` (no NSG). Used only when the resolver and its default inbound endpoint are enabled. Does not affect custom inbound or outbound endpoint subnets, and does not manage NSG rules.
   - `subnet_default_outbound_access_enabled` - (Optional) Should the default outbound access be enabled for the DNS resolver subnet? Default `false`.
   - `default_inbound_endpoint_enabled` - (Optional) Should a default inbound endpoint be created? Default `true`.
   - `ip_address` - (Optional) The IP address for the default inbound endpoint.
@@ -1151,6 +1173,7 @@ map(object({
 
     bastion = optional(object({
       subnet_address_prefix                  = optional(string)
+      subnet_network_security_group_id       = optional(string)
       subnet_default_outbound_access_enabled = optional(bool, false)
       name                                   = optional(string)
       copy_paste_enabled                     = optional(bool, true)
@@ -1554,6 +1577,7 @@ map(object({
       resource_group_name                    = optional(string)
       subnet_address_prefix                  = optional(string)
       subnet_name                            = optional(string, "dns-resolver")
+      subnet_network_security_group_id       = optional(string)
       subnet_default_outbound_access_enabled = optional(bool, false)
       default_inbound_endpoint_enabled       = optional(bool, true)
       ip_address                             = optional(string, null)

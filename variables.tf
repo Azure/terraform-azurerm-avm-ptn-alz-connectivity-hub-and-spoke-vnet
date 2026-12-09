@@ -393,6 +393,7 @@ variable "hub_virtual_networks" {
 
     bastion = optional(object({
       subnet_address_prefix                  = optional(string)
+      subnet_network_security_group_id       = optional(string)
       subnet_default_outbound_access_enabled = optional(bool, false)
       name                                   = optional(string)
       copy_paste_enabled                     = optional(bool, true)
@@ -796,6 +797,7 @@ variable "hub_virtual_networks" {
       resource_group_name                    = optional(string)
       subnet_address_prefix                  = optional(string)
       subnet_name                            = optional(string, "dns-resolver")
+      subnet_network_security_group_id       = optional(string)
       subnet_default_outbound_access_enabled = optional(bool, false)
       default_inbound_endpoint_enabled       = optional(bool, true)
       ip_address                             = optional(string, null)
@@ -1085,6 +1087,7 @@ The following top level attributes are supported:
 
 - `bastion` - (Optional) An object with the following fields:
   - `subnet_address_prefix` - (Optional) The IPv4 address prefix to use for the Azure Bastion subnet in CIDR format. Must be named `AzureBastionSubnet` and be a part of the virtual network's address space.
+  - `subnet_network_security_group_id` - (Optional) The resource ID of an existing NSG to associate with the generated `AzureBastionSubnet`. Defaults to `null` (no NSG). The module does not manage the NSG or its rules; configure all [required Bastion NSG rules](https://learn.microsoft.com/azure/bastion/bastion-nsg) before associating it.
   - `subnet_default_outbound_access_enabled` - (Optional) Should the default outbound access be enabled for the Azure Bastion subnet? Default `false`.
   - `name` - (Optional) The name of the Azure Bastion resource.
   - `copy_paste_enabled` - (Optional) Should copy-paste be enabled for the Azure Bastion? Setting this to `false` requires the `Standard` or `Premium` SKU. Default `true`.
@@ -1464,6 +1467,7 @@ The following top level attributes are supported:
   - `enabled` - (Optional) Should the private DNS resolver be created? Default `false`.
   - `subnet_address_prefix` - (Optional) The IPv4 address prefix to use for the DNS resolver subnet in CIDR format. Must be a part of the virtual network's address space.
   - `subnet_name` - (Optional) The name of the DNS resolver subnet. Default `dns-resolver`.
+  - `subnet_network_security_group_id` - (Optional) The resource ID of an existing NSG to associate with the generated default inbound endpoint subnet. Defaults to `null` (no NSG). Used only when the resolver and its default inbound endpoint are enabled. Does not affect custom inbound or outbound endpoint subnets, and does not manage NSG rules.
   - `subnet_default_outbound_access_enabled` - (Optional) Should the default outbound access be enabled for the DNS resolver subnet? Default `false`.
   - `default_inbound_endpoint_enabled` - (Optional) Should a default inbound endpoint be created? Default `true`.
   - `ip_address` - (Optional) The IP address for the default inbound endpoint.
@@ -1534,6 +1538,20 @@ The following top level attributes are supported:
 
 DESCRIPTION
 
+  validation {
+    condition = alltrue([
+      for hub in values(var.hub_virtual_networks) :
+      hub.bastion.subnet_network_security_group_id == null || can(provider::azapi::parse_resource_id("Microsoft.Network/networkSecurityGroups", hub.bastion.subnet_network_security_group_id))
+    ])
+    error_message = "Each bastion.subnet_network_security_group_id must be a valid Network Security Group resource ID or null."
+  }
+  validation {
+    condition = alltrue([
+      for hub in values(var.hub_virtual_networks) :
+      hub.private_dns_resolver.subnet_network_security_group_id == null || can(provider::azapi::parse_resource_id("Microsoft.Network/networkSecurityGroups", hub.private_dns_resolver.subnet_network_security_group_id))
+    ])
+    error_message = "Each private_dns_resolver.subnet_network_security_group_id must be a valid Network Security Group resource ID or null."
+  }
   validation {
     condition     = length([for key, value in var.hub_virtual_networks : key if value.is_primary]) <= 1
     error_message = "Only one hub virtual network can be marked as primary (is_primary = true)."
