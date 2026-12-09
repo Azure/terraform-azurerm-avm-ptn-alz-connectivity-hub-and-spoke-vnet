@@ -98,6 +98,11 @@ output "nat_gateways" {
   value       = module.hub_and_spoke_vnet.nat_gateways
 }
 
+output "network_security_group_resource_ids" {
+  description = "Resource IDs of the network security groups created by this module, keyed by `<hub key>-<network security group key>`. The Azure Bastion network security group uses the key `<hub key>-bastion-default`."
+  value       = { for key, value in module.network_security_groups : key => value.resource_id }
+}
+
 output "private_dns_zone_auto_registration_resource_ids" {
   description = "Resource IDs of the auto-registration private DNS zones, grouped by hub key."
   value       = { for key, value in module.private_dns_zone_auto_registration : key => value.resource_id }

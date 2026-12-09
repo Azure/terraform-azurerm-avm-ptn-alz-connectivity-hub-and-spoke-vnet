@@ -25,6 +25,7 @@ variable "default_naming_convention" {
     dns_resolver_domain_list_name                               = optional(string, "dnsdl-hub-$${location}-$${sequence}")
     bastion_host_name                                           = optional(string, "bas-hub-$${location}-$${sequence}")
     bastion_host_public_ip_name                                 = optional(string, "pip-bas-hub-$${location}-$${sequence}")
+    bastion_network_security_group_name                         = optional(string, "nsg-bas-hub-$${location}-$${sequence}")
     ddos_protection_plan_name                                   = optional(string, "ddos-hub-$${location}-$${sequence}")
     nat_gateway_name                                            = optional(string, "natgw-hub-$${location}-$${sequence}")
   })
@@ -51,6 +52,7 @@ variable "default_naming_convention" {
 - `dns_resolver_domain_list_name` - The naming convention for DNS resolver domain lists.
 - `bastion_host_name` - The naming convention for Azure Bastion hosts.
 - `bastion_host_public_ip_name` - The naming convention for Azure Bastion public IPs.
+- `bastion_network_security_group_name` - The naming convention for the Azure Bastion network security group created when `bastion.network_security_group_creation_enabled` is `true`.
 - `ddos_protection_plan_name` - The naming convention for DDoS Protection Plans.
 - `nat_gateway_name` - The naming convention for NAT Gateways.
 
@@ -137,6 +139,30 @@ variable "hub_virtual_networks" {
     default_parent_id         = optional(string)
     location                  = string
 
+    network_security_groups = optional(map(object({
+      name      = string
+      parent_id = optional(string)
+      tags      = optional(map(string))
+      security_rules = optional(map(object({
+        name                                       = string
+        access                                     = string
+        direction                                  = string
+        priority                                   = number
+        protocol                                   = string
+        description                                = optional(string)
+        source_address_prefix                      = optional(string)
+        source_address_prefixes                    = optional(set(string))
+        source_application_security_group_ids      = optional(set(string))
+        source_port_range                          = optional(string)
+        source_port_ranges                         = optional(set(string))
+        destination_address_prefix                 = optional(string)
+        destination_address_prefixes               = optional(set(string))
+        destination_application_security_group_ids = optional(set(string))
+        destination_port_range                     = optional(string)
+        destination_port_ranges                    = optional(set(string))
+      })), {})
+    })), {})
+
     hub_virtual_network = optional(object({
       name                                             = optional(string)
       address_space                                    = optional(list(string))
@@ -185,7 +211,8 @@ variable "hub_virtual_networks" {
             assign_generated_nat_gateway = optional(bool, false)
           }))
           network_security_group = optional(object({
-            id = string
+            id  = optional(string)
+            key = optional(string)
           }))
           private_endpoint_network_policies_enabled     = optional(bool, true)
           private_link_service_network_policies_enabled = optional(bool, true)
@@ -409,6 +436,16 @@ variable "hub_virtual_networks" {
       zones                                  = optional(set(string), null)
       parent_id                              = optional(string)
       resource_group_name                    = optional(string)
+
+      network_security_group = optional(object({
+        id  = optional(string)
+        key = optional(string)
+      }))
+      network_security_group_creation_enabled = optional(bool, false)
+      network_security_group_name             = optional(string)
+      network_security_group_parent_id        = optional(string)
+      network_security_group_outbound_ports   = optional(set(string), ["22", "3389"])
+      network_security_group_tags             = optional(map(string))
 
       bastion_public_ip = optional(object({
         name                    = optional(string)
@@ -892,6 +929,11 @@ The following top level attributes are supported:
   - `default_hub_address_space` - (Optional) The default address space to use if not specified in hub_virtual_network. This defaults to `10.0.0.0/16` and increments to the next /16 for each region if not supplied.
   - `default_parent_id` - (Optional) The default parent resource group ID to use if not specified in hub_virtual_network or individual sections.
   - `location` - (Required) The Azure location where the hub network resources should be created.
+  - `network_security_groups` - (Optional) A map of network security groups to create for this hub. Subnets in this hub reference them with `network_security_group.key`. The map key must not be `bastion-default`, which is reserved. Each value is an object with the following fields:
+    - `name` - (Required) The name of the network security group.
+    - `parent_id` - (Optional) The resource ID of the resource group where the network security group should be created. Defaults to the hub's `default_parent_id` (or the hub virtual network's `parent_id`).
+    - `tags` - (Optional) A map of tags for the network security group. Defaults to the module `tags`.
+    - `security_rules` - (Optional) A map of security rules. Each value supports `name`, `access`, `direction`, `priority`, `protocol`, `description`, `source_address_prefix`, `source_address_prefixes`, `source_application_security_group_ids`, `source_port_range`, `source_port_ranges`, `destination_address_prefix`, `destination_address_prefixes`, `destination_application_security_group_ids`, `destination_port_range` and `destination_port_ranges`, with the same meaning as the Azure network security rule properties. Default `{}`.
   - `hub_virtual_network` - (Optional) The hub virtual network settings.
   - `firewall` - (Optional) The firewall settings.
   - `firewall_policy` - (Optional) The firewall policy settings.
@@ -943,8 +985,11 @@ The following top level attributes are supported:
     - `nat_gateway` - (Optional) An object with the following fields:
       - `id` - The ID of the NAT Gateway which should be associated with the Subnet. Changing this forces a new resource to be created.
       - `assign_generated_nat_gateway` - (Optional) Should the NAT Gateway generated by this module be associated with this Subnet? Default `false`.
-    - `network_security_group` - (Optional) An object with the following fields:
-      - `id` - The ID of the Network Security Group which should be associated with the Subnet. Changing this forces a new association to be created.
+    - `network_security_group` - (Optional) The network security group to associate with the subnet. Set exactly one of the following fields:
+      - `id` - (Optional) The ID of an existing network security group.
+      - `key` - (Optional) The key of a network security group in this hub's `network_security_groups` map.
+
+      The network security group is included in the subnet create request, so subnets can be created where policy requires a network security group. Associating a network security group with `GatewaySubnet`, `AzureFirewallSubnet` or `AzureFirewallManagementSubnet` is not supported.
     - `private_endpoint_network_policies_enabled` - (Optional) Enable or Disable network policies for the private endpoint on the subnet. Setting this to true will Enable the policy and setting this to false will Disable the policy. Defaults to true.
     - `private_link_service_network_policies_enabled` - (Optional) Enable or Disable network policies for the private link service on the subnet. Setting this to true will Enable the policy and setting this to false will Disable the policy. Defaults to true.
     - `route_table` - (Optional) An object with the following fields which are mutually exclusive, choose either an external route table or the generated route table:
@@ -1118,6 +1163,14 @@ The following top level attributes are supported:
     - `ddos_protection_mode` - (Optional) The DDoS protection mode. Possible values are `Disabled`, `Enabled`, `VirtualNetworkInherited`. Default `VirtualNetworkInherited`.
     - `ddos_protection_plan_id` - (Optional) The ID of the DDoS protection plan.
     - `resource_group_name` - (Optional) The name of the resource group where the public IP should be created. If not specified will use the bastion resource group name or the parent resource group of the virtual network.
+  - `network_security_group` - (Optional) An existing network security group to associate with the `AzureBastionSubnet`. Set exactly one of `id` (the ID of an existing network security group) or `key` (the key of a network security group in this hub's `network_security_groups` map). The network security group must contain the rules Azure Bastion requires. Cannot be combined with `network_security_group_creation_enabled`.
+  - `network_security_group_creation_enabled` - (Optional) Should a network security group with the rules Azure Bastion requires be created and associated with the `AzureBastionSubnet`? Default `false`.
+  - `network_security_group_name` - (Optional) The name of the created network security group. Defaults to `default_naming_convention.bastion_network_security_group_name`.
+  - `network_security_group_parent_id` - (Optional) The resource ID of the resource group where the created network security group should be created. Defaults to `bastion.parent_id`, then the hub's `default_parent_id` (or the hub virtual network's `parent_id`).
+  - `network_security_group_outbound_ports` - (Optional) The destination ports allowed from the Azure Bastion subnet to target virtual machines. Default `["22", "3389"]`.
+  - `network_security_group_tags` - (Optional) A map of tags for the created network security group. Defaults to the module `tags`.
+
+  Supplying your own `bastion` entry in `hub_virtual_network.subnets` still overrides the module-generated `AzureBastionSubnet`, including its network security group. In that case, do not also set `bastion.network_security_group` or `bastion.network_security_group_creation_enabled`.
 
 ## NAT Gateway
 
@@ -1673,6 +1726,63 @@ DESCRIPTION
       ]) : true
     ])
     error_message = "hub_virtual_networks[*].bastion.bastion_public_ip must not be configured when bastion.private_only_enabled is true, because no public IP is created."
+  }
+  validation {
+    condition = alltrue(flatten([
+      for hub_key, hub in var.hub_virtual_networks : [
+        for subnet_key, subnet in hub.hub_virtual_network.subnets :
+        subnet.network_security_group == null ? true : (subnet.network_security_group.id == null) != (subnet.network_security_group.key == null)
+      ]
+    ]))
+    error_message = "hub_virtual_networks[*].hub_virtual_network.subnets[*].network_security_group must set exactly one of `id` or `key`."
+  }
+  validation {
+    condition = alltrue(flatten([
+      for hub_key, hub in var.hub_virtual_networks : [
+        for subnet_key, subnet in hub.hub_virtual_network.subnets :
+        try(subnet.network_security_group.key, null) == null ? true : contains(keys(hub.network_security_groups), subnet.network_security_group.key)
+      ]
+    ]))
+    error_message = "hub_virtual_networks[*].hub_virtual_network.subnets[*].network_security_group.key must match a key in the same hub's `network_security_groups` map."
+  }
+  validation {
+    condition = alltrue(flatten([
+      for hub_key, hub in var.hub_virtual_networks : [
+        for subnet_key, subnet in hub.hub_virtual_network.subnets :
+        subnet.network_security_group == null || !contains(["gatewaysubnet", "azurefirewallsubnet", "azurefirewallmanagementsubnet"], lower(subnet.name))
+      ]
+    ]))
+    error_message = "A network security group cannot be associated with GatewaySubnet, AzureFirewallSubnet or AzureFirewallManagementSubnet."
+  }
+  validation {
+    condition = alltrue([
+      for hub_key, hub in var.hub_virtual_networks : !contains(keys(hub.network_security_groups), "bastion-default")
+    ])
+    error_message = "hub_virtual_networks[*].network_security_groups must not use the reserved key `bastion-default`."
+  }
+  validation {
+    condition = alltrue([
+      for hub_key, hub in var.hub_virtual_networks :
+      hub.bastion.network_security_group == null ? true : (
+        (hub.bastion.network_security_group.id == null) != (hub.bastion.network_security_group.key == null) &&
+        !hub.bastion.network_security_group_creation_enabled
+      )
+    ])
+    error_message = "hub_virtual_networks[*].bastion.network_security_group must set exactly one of `id` or `key`, and cannot be combined with bastion.network_security_group_creation_enabled."
+  }
+  validation {
+    condition = alltrue([
+      for hub_key, hub in var.hub_virtual_networks :
+      try(hub.bastion.network_security_group.key, null) == null ? true : contains(keys(hub.network_security_groups), hub.bastion.network_security_group.key)
+    ])
+    error_message = "hub_virtual_networks[*].bastion.network_security_group.key must match a key in the same hub's `network_security_groups` map."
+  }
+  validation {
+    condition = alltrue([
+      for hub_key, hub in var.hub_virtual_networks :
+      !contains(keys(hub.hub_virtual_network.subnets), "bastion") || (hub.bastion.network_security_group == null && !hub.bastion.network_security_group_creation_enabled)
+    ])
+    error_message = "When hub_virtual_network.subnets contains a `bastion` override, set its network security group on that subnet entry instead of bastion.network_security_group or bastion.network_security_group_creation_enabled."
   }
 }
 
