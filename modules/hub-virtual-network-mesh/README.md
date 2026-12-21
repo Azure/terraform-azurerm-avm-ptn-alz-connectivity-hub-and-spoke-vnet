@@ -643,13 +643,13 @@ Version: 0.5.0
 
 Source: Azure/avm-res-network-routetable/azurerm
 
-Version: 0.6.0
+Version: 0.7.0
 
 ### <a name="module_hub_routing_user_subnets"></a> [hub\_routing\_user\_subnets](#module\_hub\_routing\_user\_subnets)
 
 Source: Azure/avm-res-network-routetable/azurerm
 
-Version: 0.6.0
+Version: 0.7.0
 
 ### <a name="module_hub_virtual_network_peering"></a> [hub\_virtual\_network\_peering](#module\_hub\_virtual\_network\_peering)
 

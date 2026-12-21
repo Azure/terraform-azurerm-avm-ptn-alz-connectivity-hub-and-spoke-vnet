@@ -1893,7 +1893,7 @@ The following Modules are called:
 
 Source: Azure/avm-res-network-bastionhost/azurerm
 
-Version: 0.10.0
+Version: 0.11.0
 
 ### <a name="module_bastion_public_ip"></a> [bastion\_public\_ip](#module\_bastion\_public\_ip)
 
@@ -1923,13 +1923,13 @@ Version:
 
 Source: Azure/avm-res-network-routetable/azurerm
 
-Version: 0.6.0
+Version: 0.7.0
 
 ### <a name="module_gateway_route_table_routes"></a> [gateway\_route\_table\_routes](#module\_gateway\_route\_table\_routes)
 
 Source: Azure/avm-res-network-routetable/azurerm//modules/route
 
-Version: 0.5.0
+Version: 0.7.0
 
 ### <a name="module_hub_and_spoke_vnet"></a> [hub\_and\_spoke\_vnet](#module\_hub\_and\_spoke\_vnet)
 
@@ -1947,13 +1947,13 @@ Version: 0.6.0
 
 Source: Azure/avm-ptn-network-private-link-private-dns-zones/azurerm
 
-Version: 0.23.3
+Version: 0.24.0
 
 ### <a name="module_regions"></a> [regions](#module\_regions)
 
 Source: Azure/avm-utl-regions/azurerm
 
-Version: 0.13.0
+Version: 0.15.0
 
 ### <a name="module_virtual_network_gateway"></a> [virtual\_network\_gateway](#module\_virtual\_network\_gateway)
 
@@ -1965,13 +1965,13 @@ Version:
 
 Source: Azure/avm-utl-network-ip-addresses/azurerm
 
-Version: 0.3.0
+Version: 0.3.1
 
 ### <a name="module_virtual_network_subnet_ip_prefixes"></a> [virtual\_network\_subnet\_ip\_prefixes](#module\_virtual\_network\_subnet\_ip\_prefixes)
 
 Source: Azure/avm-utl-network-ip-addresses/azurerm
 
-Version: 0.3.0
+Version: 0.3.1
 
 <!-- markdownlint-disable-next-line MD041 -->
 ## Data Collection

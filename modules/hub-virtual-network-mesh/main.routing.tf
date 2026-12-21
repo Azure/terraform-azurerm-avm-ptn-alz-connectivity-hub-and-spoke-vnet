@@ -1,14 +1,14 @@
 module "hub_routing_firewall" {
   source   = "Azure/avm-res-network-routetable/azurerm"
-  version  = "0.6.0"
+  version  = "0.7.0"
   for_each = local.route_tables_firewall
 
   location                      = each.value.location
   name                          = coalesce(var.hub_virtual_networks[each.key].route_table_name_firewall, "rt-firewall-${each.key}")
-  resource_group_name           = local.resource_group_names[each.key]
   bgp_route_propagation_enabled = true
   enable_telemetry              = var.enable_telemetry
   tags                          = each.value.tags == null ? var.tags : each.value.tags
+  resource_group_name           = local.resource_group_names[each.key]
 }
 
 resource "azurerm_route" "firewall_default" {
@@ -35,15 +35,15 @@ resource "azurerm_route" "firewall_mesh" {
 
 module "hub_routing_user_subnets" {
   source   = "Azure/avm-res-network-routetable/azurerm"
-  version  = "0.6.0"
+  version  = "0.7.0"
   for_each = local.route_tables_user_subnets
 
   location                      = each.value.location
   name                          = coalesce(var.hub_virtual_networks[each.key].route_table_name_user_subnets, "rt-user-subnets-${each.key}")
-  resource_group_name           = local.resource_group_names[each.key]
   bgp_route_propagation_enabled = var.hub_virtual_networks[each.key].route_table_user_subnets_bgp_propagation_enabled
   enable_telemetry              = var.enable_telemetry
   tags                          = each.value.tags == null ? var.tags : each.value.tags
+  resource_group_name           = local.resource_group_names[each.key]
 }
 
 resource "azurerm_route" "user_subnets" {
