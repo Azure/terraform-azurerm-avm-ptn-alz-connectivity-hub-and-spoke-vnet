@@ -1,6 +1,6 @@
 module "hub_firewalls" {
   source   = "Azure/avm-res-network-azurefirewall/azurerm"
-  version  = "0.4.0"
+  version  = "0.5.0"
   for_each = local.firewalls
 
   firewall_sku_name   = each.value.sku_name
@@ -24,12 +24,12 @@ module "hub_firewalls" {
 
 module "fw_default_ips" {
   source   = "Azure/avm-res-network-publicipaddress/azurerm"
-  version  = "0.2.0"
+  version  = "0.3.0"
   for_each = local.fw_default_ip_configuration_pip
 
   location                = each.value.location
   name                    = each.value.name
-  resource_group_name     = each.value.resource_group_name
+  parent_id               = each.value.parent_id
   allocation_method       = "Static"
   ddos_protection_mode    = each.value.ddos_protection_mode
   ddos_protection_plan_id = each.value.ddos_protection_plan_id
@@ -41,17 +41,17 @@ module "fw_default_ips" {
   sku                     = "Standard"
   sku_tier                = each.value.sku_tier
   tags                    = each.value.tags == null ? var.tags : each.value.tags
-  zones                   = each.value.zones
+  zones                   = coalesce(each.value.zones, [])
 }
 
 module "fw_management_ips" {
   source   = "Azure/avm-res-network-publicipaddress/azurerm"
-  version  = "0.2.0"
+  version  = "0.3.0"
   for_each = local.fw_management_ip_configuration_pip
 
   location                = each.value.location
   name                    = each.value.name
-  resource_group_name     = each.value.resource_group_name
+  parent_id               = each.value.parent_id
   allocation_method       = "Static"
   ddos_protection_mode    = each.value.ddos_protection_mode
   ddos_protection_plan_id = each.value.ddos_protection_plan_id
@@ -63,17 +63,16 @@ module "fw_management_ips" {
   sku                     = "Standard"
   sku_tier                = each.value.sku_tier
   tags                    = each.value.tags == null ? var.tags : each.value.tags
-  zones                   = each.value.zones
+  zones                   = coalesce(each.value.zones, [])
 }
 
 module "fw_policies" {
   source   = "Azure/avm-res-network-firewallpolicy/azurerm"
-  version  = "0.3.3"
+  version  = "0.4.0"
   for_each = local.fw_policies
 
   location                                          = each.value.location
   name                                              = each.value.name
-  resource_group_name                               = each.value.resource_group_name
   enable_telemetry                                  = var.enable_telemetry
   firewall_policy_auto_learn_private_ranges_enabled = each.value.auto_learn_private_ranges_enabled
   firewall_policy_base_policy_id                    = each.value.base_policy_id
@@ -90,5 +89,6 @@ module "fw_policies" {
   firewall_policy_timeouts                          = var.timeouts
   firewall_policy_tls_certificate                   = each.value.tls_certificate
   lock                                              = each.value.lock
+  resource_group_name                               = each.value.resource_group_name
   tags                                              = each.value.tags == null ? var.tags : each.value.tags
 }
