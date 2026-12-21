@@ -60,10 +60,10 @@ module "gateway_route_table" {
 
   location                      = each.value.location
   name                          = each.value.name
-  resource_group_name           = each.value.resource_group_name
   bgp_route_propagation_enabled = each.value.bgp_route_propagation_enabled
   enable_telemetry              = var.enable_telemetry
   tags                          = var.tags
+  resource_group_name           = each.value.resource_group_name
 }
 
 module "gateway_route_table_routes" {

@@ -56,9 +56,9 @@ module "base_firewall_policy" {
 
   location            = "uksouth"
   name                = "fwp-global-base-uksouth-001"
-  resource_group_name = module.resource_groups["hub_primary"].name
   enable_telemetry    = var.enable_telemetry
   firewall_policy_sku = "Standard"
+  resource_group_name = module.resource_groups["hub_primary"].name
   tags                = local.common_tags
 }
 
