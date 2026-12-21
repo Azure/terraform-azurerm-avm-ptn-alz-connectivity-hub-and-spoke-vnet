@@ -55,7 +55,7 @@ module "virtual_network_gateway" {
 
 module "gateway_route_table" {
   source   = "Azure/avm-res-network-routetable/azurerm"
-  version  = "0.6.0"
+  version  = "0.7.0"
   for_each = local.gateway_route_table
 
   location                      = each.value.location
@@ -68,7 +68,7 @@ module "gateway_route_table" {
 
 module "gateway_route_table_routes" {
   source   = "Azure/avm-res-network-routetable/azurerm//modules/route"
-  version  = "0.5.0"
+  version  = "0.7.0"
   for_each = local.gateway_route_table_routes_flattened
 
   address_prefix      = each.value.address_prefix
@@ -96,7 +96,7 @@ module "dns_resolver" {
 
 module "private_dns_zones" {
   source   = "Azure/avm-ptn-network-private-link-private-dns-zones/azurerm"
-  version  = "0.23.3"
+  version  = "0.24.0"
   for_each = local.private_dns_zones
 
   location                                                   = each.value.location
@@ -170,7 +170,7 @@ module "bastion_public_ip" {
 
 module "bastion_host" {
   source   = "Azure/avm-res-network-bastionhost/azurerm"
-  version  = "0.10.0"
+  version  = "0.11.0"
   for_each = local.bastion_hosts
 
   location                  = each.value.location
