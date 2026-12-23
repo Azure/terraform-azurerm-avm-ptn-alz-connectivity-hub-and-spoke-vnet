@@ -12,8 +12,6 @@ mock_provider "azapi" {
 
 mock_provider "azurerm" {}
 
-mock_provider "modtm" {}
-
 mock_provider "random" {}
 
 override_module {
@@ -79,6 +77,11 @@ run "defaults_to_alphabetically_first_hub" {
     condition     = local.primary_region_key == "southeastasia"
     error_message = "With no is_primary hub, primary_region_key should fall back to the first hub key in alphabetical order (southeastasia)."
   }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "is_primary_overrides_alphabetical_order" {
@@ -124,6 +127,11 @@ run "is_primary_overrides_alphabetical_order" {
   assert {
     condition     = local.primary_region_key == "swedencentral"
     error_message = "primary_region_key should be the hub explicitly marked is_primary (swedencentral), not the alphabetically-first key."
+  }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
   }
 }
 
@@ -171,4 +179,9 @@ run "rejects_multiple_primary_hubs" {
   expect_failures = [
     var.hub_virtual_networks,
   ]
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }

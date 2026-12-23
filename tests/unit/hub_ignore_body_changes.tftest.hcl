@@ -13,8 +13,6 @@ mock_provider "azapi" {
 
 mock_provider "random" {}
 
-mock_provider "modtm" {}
-
 variables {
   enable_telemetry = false
 
@@ -61,6 +59,11 @@ run "defaults_to_no_ignored_paths" {
     condition     = length(local.subnets["primary-shared"].ignore_body_changes) == 0
     error_message = "Subnets must not ignore any body path by default."
   }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "per_subnet_value_takes_precedence" {
@@ -100,6 +103,11 @@ run "per_subnet_value_takes_precedence" {
   assert {
     condition     = length(module.hub_virtual_network_peering) == 2
     error_message = "Supplying peering ignore_body_changes must not change the mesh peerings."
+  }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
   }
 }
 
@@ -154,6 +162,11 @@ run "root_preserves_omitted_and_empty_per_subnet_values" {
     condition     = try(length(local.hub_virtual_networks["primary"].subnets["opt_out"].ignore_body_changes), -1) == 0
     error_message = "An explicit empty per-subnet ignore_body_changes must reach the mesh module as an empty list, not null."
   }
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
 
 run "root_rejects_empty_path" {
@@ -172,4 +185,9 @@ run "root_rejects_empty_path" {
   expect_failures = [
     var.ignore_body_changes,
   ]
+  providers = {
+    azapi   = azapi
+    azurerm = azurerm
+    random  = random
+  }
 }
