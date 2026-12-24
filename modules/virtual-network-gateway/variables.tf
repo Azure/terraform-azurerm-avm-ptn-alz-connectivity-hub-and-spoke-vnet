@@ -188,6 +188,24 @@ variable "hosted_on_behalf_of_public_ip_enabled" {
   nullable    = false
 }
 
+variable "ignore_body_changes" {
+  type = object({
+    network_virtual_network_gateways = optional(list(string), ["properties.natRules"])
+  })
+  default     = {}
+  description = <<DESCRIPTION
+(Optional) Body paths of the virtual network gateway, in dot notation, that the `azapi` provider reads from Azure and keeps unchanged when it updates the gateway. Configuration at an ignored path is not sent to Azure. The value is write-only provider state, so a change takes effect only after an apply.
+
+- `network_virtual_network_gateways` - (Optional) Paths for the gateway. Default `["properties.natRules"]`, so gateway updates keep the NAT rules that exist in Azure, including rules created outside this module (for example with `azurerm_virtual_network_gateway_nat_rule`) and referenced by `egress_nat_rule_ids` or `ingress_nat_rule_ids`. Without this path an update to the gateway deletes every NAT rule. Setting a list replaces the default; include `properties.natRules` to keep that protection. An empty list turns it off, and the apply that does so deletes the NAT rules that exist in Azure. `properties.natRules` applies to VPN gateways only, because ExpressRoute gateways do not support NAT rules.
+DESCRIPTION
+  nullable    = false
+
+  validation {
+    condition     = alltrue([for path in var.ignore_body_changes.network_virtual_network_gateways : length(trimspace(path)) > 0 && path == trimspace(path)])
+    error_message = "Every ignore_body_changes entry must be a non-empty body path in dot notation without leading or trailing spaces, for example \"properties.natRules\" or \"tags\"."
+  }
+}
+
 variable "ip_configurations" {
   type = map(object({
     name                          = optional(string, null)
