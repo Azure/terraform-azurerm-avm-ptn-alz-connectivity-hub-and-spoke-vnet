@@ -10,8 +10,6 @@ mock_provider "azapi" {
 
 mock_provider "random" {}
 
-mock_provider "modtm" {}
-
 variables {
   enable_telemetry = false
   hub_and_spoke_networks_settings = {
