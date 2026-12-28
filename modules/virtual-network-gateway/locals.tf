@@ -45,8 +45,8 @@ locals {
     ip_configuration = {
       for ip_configuration_key, ip_configuration in local.ip_configurations : ip_configuration_key => {
         name                          = ip_configuration.name
-        public_ip_address_id          = var.hosted_on_behalf_of_public_ip_enabled ? null : (ip_configuration.public_ip.creation_enabled ? azurerm_public_ip.vgw[ip_configuration_key].id : ip_configuration.public_ip.id)
-        subnet_id                     = var.subnet_creation_enabled ? azurerm_subnet.vgw[0].id : var.virtual_network_gateway_subnet_id
+        public_ip_address_id          = var.hosted_on_behalf_of_public_ip_enabled ? null : (ip_configuration.public_ip.creation_enabled ? azapi_resource.vgw_public_ip[ip_configuration_key].id : ip_configuration.public_ip.id)
+        subnet_id                     = var.subnet_creation_enabled ? azapi_resource.vgw_subnet[0].id : var.virtual_network_gateway_subnet_id
         private_ip_address_allocation = ip_configuration.private_ip_address_allocation
       }
     }
@@ -62,14 +62,51 @@ locals {
   bgp_peering_addresses_enabled = anytrue([
     for ip_configuration in values(local.ip_configurations) : ip_configuration.apipa_addresses != null
   ])
+  express_route_circuit_peering_sensitive_properties = {
+    for circuit_key, peering in local.azurerm_express_route_circuit_peering_sensitive : circuit_key => {
+      for property, value in { sharedKey = peering.shared_key } : property => value if value != null && value != ""
+    }
+  }
+  express_route_circuit_peering_sensitive_versions = {
+    for circuit_key, properties in local.express_route_circuit_peering_sensitive_properties : circuit_key => sensitive({
+      for property, value in properties : "properties.${property}" => sha256(value)
+    })
+  }
   # Transform edge_zone string to extendedLocation object for AzAPI
   extended_location = var.edge_zone != null ? {
     name = var.edge_zone
     type = "EdgeZone"
   } : null
+  # Settings that are not given are sent as null: a property that is left out stays in Azure when it is removed.
+  public_ip_bodies = {
+    for key, public_ip in local.azurerm_public_ip : key => {
+      extendedLocation = public_ip.edge_zone == null ? null : { name = public_ip.edge_zone, type = "EdgeZone" }
+      properties = {
+        ddosSettings = {
+          ddosProtectionPlan = public_ip.ddos_protection_plan_id == null ? null : { id = public_ip.ddos_protection_plan_id }
+          protectionMode     = public_ip.ddos_protection_mode
+        }
+        dnsSettings = public_ip.domain_name_label == null && public_ip.reverse_fqdn == null ? null : {
+          domainNameLabel = public_ip.domain_name_label
+          reverseFqdn     = public_ip.reverse_fqdn
+        }
+        idleTimeoutInMinutes     = coalesce(public_ip.idle_timeout_in_minutes, 4)
+        ipTags                   = [for type, tag in public_ip.ip_tags : { ipTagType = type, tag = tag }]
+        publicIPAddressVersion   = public_ip.ip_version
+        publicIPAllocationMethod = public_ip.allocation_method
+        publicIPPrefix           = public_ip.public_ip_prefix_id == null ? null : { id = public_ip.public_ip_prefix_id }
+      }
+      sku = {
+        name = public_ip.sku
+        tier = public_ip.sku_tier
+      }
+      zones = try(length(public_ip.zones), 0) == 0 ? null : sort([for zone in public_ip.zones : tostring(zone)])
+    }
+  }
+  resource_group_id_prefix = "/subscriptions/${provider::azapi::parse_resource_id("Microsoft.Resources/resourceGroups", var.parent_id).subscription_id}/resourceGroups/"
   virtual_network_gateway_connection_parent_ids = {
     for connection_key, connection in local.azurerm_virtual_network_gateway_connection : connection_key =>
-    "/subscriptions/${provider::azapi::parse_resource_id("Microsoft.Resources/resourceGroups", var.parent_id).subscription_id}/resourceGroups/${coalesce(connection.resource_group_name, local.resource_group_name)}"
+    "${local.resource_group_id_prefix}${coalesce(connection.resource_group_name, local.resource_group_name)}"
   }
   virtual_network_gateway_connection_properties = {
     for connection_key, connection in local.azurerm_virtual_network_gateway_connection : connection_key => {
@@ -88,7 +125,7 @@ locals {
         usePolicyBasedTrafficSelectors = try(connection.use_policy_based_traffic_selectors, null)
         routingWeight                  = try(connection.routing_weight, null)
         localNetworkGateway2 = startswith(connection_key, "lgw-") ? {
-          id         = try(azurerm_local_network_gateway.vgw[trimprefix(connection_key, "lgw-")].id, connection.local_network_gateway_id)
+          id         = try(azapi_resource.vgw_local_network_gateway[trimprefix(connection_key, "lgw-")].id, connection.local_network_gateway_id)
           properties = {}
         } : null
         peer                   = try(connection.express_route_circuit_id, null) == null ? null : { id = connection.express_route_circuit_id }
@@ -289,8 +326,7 @@ locals {
 }
 
 locals {
-  resource_group_name  = provider::azapi::parse_resource_id("Microsoft.Resources/resourceGroups", var.parent_id).resource_group_name
-  virtual_network_name = var.subnet_creation_enabled ? basename(var.virtual_network_id) : ""
+  resource_group_name = provider::azapi::parse_resource_id("Microsoft.Resources/resourceGroups", var.parent_id).resource_group_name
 }
 
 locals {

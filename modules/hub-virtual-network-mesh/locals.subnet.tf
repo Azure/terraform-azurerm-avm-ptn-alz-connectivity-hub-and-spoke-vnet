@@ -24,7 +24,7 @@ locals {
   firewall_route_table_ids = {
     # NOTE: For the destroy, you cannot delete the default route before removing the route table from the AzureFirewallSubnet.
     # Therefore we are building an implicit dependency on the default route here.
-    for vnet_name, route in azurerm_route.firewall_default : vnet_name => replace(route.id, "/routes/${local.firewall_internet_route_name}", "")
+    for vnet_name, route in azapi_resource.firewall_default : vnet_name => replace(route.id, "/routes/${local.firewall_internet_route_name}", "")
   }
   firewall_subnet_name = "AzureFirewallSubnet"
   firewall_subnets = {

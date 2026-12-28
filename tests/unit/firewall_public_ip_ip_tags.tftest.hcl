@@ -5,8 +5,6 @@
 # `avm-res-network-publicipaddress` module. Because `ip_tags` is immutable on
 # `azurerm_public_ip`, that produced permanent drift and a failing destroy-and-recreate.
 
-mock_provider "azurerm" {}
-
 mock_provider "azapi" {
   mock_data "azapi_client_config" {
     defaults = {
@@ -69,9 +67,8 @@ run "ip_tags_reaches_default_and_management_public_ips" {
     error_message = "ip_tags was not forwarded to the fw_management_ips public IP module."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -123,8 +120,7 @@ run "ip_tags_defaults_to_empty_map" {
     error_message = "ip_tags should default to an empty map for management public IPs (backwards compatibility)."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }

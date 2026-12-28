@@ -1,8 +1,6 @@
 # Covers the ignore_body_changes interface added with the VNet module 0.22.2 upgrade.
 # The value is write-only provider state, so assertions target the resolved per-subnet paths.
 
-mock_provider "azurerm" {}
-
 mock_provider "azapi" {
   mock_data "azapi_client_config" {
     defaults = {
@@ -60,9 +58,8 @@ run "defaults_to_no_ignored_paths" {
     error_message = "Subnets must not ignore any body path by default."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -105,9 +102,8 @@ run "per_subnet_value_takes_precedence" {
     error_message = "Supplying peering ignore_body_changes must not change the mesh peerings."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -163,9 +159,8 @@ run "root_preserves_omitted_and_empty_per_subnet_values" {
     error_message = "An explicit empty per-subnet ignore_body_changes must reach the mesh module as an empty list, not null."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -186,8 +181,7 @@ run "root_rejects_empty_path" {
     var.ignore_body_changes,
   ]
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }

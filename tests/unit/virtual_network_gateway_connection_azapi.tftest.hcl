@@ -1,7 +1,5 @@
 # Regression test for Azure/Azure-Landing-Zones#4029: connections must refresh without reading the shared key.
 
-mock_provider "azurerm" {}
-
 mock_provider "azapi" {
   mock_data "azapi_client_config" {
     defaults = {

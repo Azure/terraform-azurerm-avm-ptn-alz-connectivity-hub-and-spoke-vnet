@@ -36,6 +36,10 @@ Two other changes accompany this upgrade:
 - `bastion.parent_id` is the preferred way to place the bastion host in a specific resource group. When it is unset, `bastion.resource_group_name` remains a deprecated fallback for host placement and is still honoured for the bastion public IP.
 - `bastion.copy_paste_enabled` now defaults to `true`, matching the upstream module. Setting it to `false` requires the `Standard` or `Premium` SKU.
 
+## Upgrading to AzAPI only
+
+The module no longer uses the `azurerm` provider. The hub routes and the resources of the virtual network gateway submodule are moved to `azapi_resource` with `moved` blocks, so they are updated in place. The association between the gateway subnet and its route table is removed from the state and stays in Azure. If the `virtual-network-gateway` submodule creates the gateway subnet and its route table is attached outside the submodule, the plan shows the route table being detached: let the submodule create the route table, or pass an existing subnet. Keep your `provider "azurerm"` block for the upgrade: Terraform needs it while the state still holds `azurerm` resources, and it can be removed after the first apply. Review the plan before applying: nothing should be destroyed or replaced. Going back to an earlier version needs `terraform state rm` and `terraform import`.
+
 ## Configuring subnet Service Endpoints
 
 Configure subnet Service Endpoints with the names-only `service_endpoints` set of service names:
@@ -60,8 +64,6 @@ The following requirements are needed by this module:
 - <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) (~> 1.12)
 
 - <a name="requirement_azapi"></a> [azapi](#requirement\_azapi) (~> 2.12)
-
-- <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) (~> 4.0)
 
 ## Resources
 
@@ -1893,7 +1895,7 @@ The following Modules are called:
 
 Source: Azure/avm-res-network-bastionhost/azurerm
 
-Version: 0.10.0
+Version: 0.11.0
 
 ### <a name="module_bastion_public_ip"></a> [bastion\_public\_ip](#module\_bastion\_public\_ip)
 
@@ -1923,13 +1925,13 @@ Version:
 
 Source: Azure/avm-res-network-routetable/azurerm
 
-Version: 0.6.0
+Version: 0.7.0
 
 ### <a name="module_gateway_route_table_routes"></a> [gateway\_route\_table\_routes](#module\_gateway\_route\_table\_routes)
 
 Source: Azure/avm-res-network-routetable/azurerm//modules/route
 
-Version: 0.5.0
+Version: 0.7.0
 
 ### <a name="module_hub_and_spoke_vnet"></a> [hub\_and\_spoke\_vnet](#module\_hub\_and\_spoke\_vnet)
 

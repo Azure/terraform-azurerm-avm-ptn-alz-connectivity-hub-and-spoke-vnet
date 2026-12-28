@@ -3,8 +3,6 @@
 # The public module interface continues to expose enable_bgp for backwards
 # compatibility, while the AzAPI connection body uses enableBgp.
 
-mock_provider "azurerm" {}
-
 mock_provider "azapi" {
   mock_data "azapi_client_config" {
     defaults = {

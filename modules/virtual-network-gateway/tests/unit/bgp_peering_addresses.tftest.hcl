@@ -5,8 +5,6 @@ mock_provider "azapi" {
     }
   }
 }
-mock_provider "azurerm" {}
-
 variables {
   enable_telemetry                  = false
   location                          = "westeurope"

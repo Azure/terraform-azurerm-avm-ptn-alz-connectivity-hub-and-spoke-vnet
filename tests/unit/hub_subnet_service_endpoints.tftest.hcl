@@ -3,8 +3,6 @@
 # The VNet module 0.22.x rejects `service_endpoints_with_location`, so hub subnets
 # pass names-only `service_endpoints` and map the deprecated input to service names.
 
-mock_provider "azurerm" {}
-
 mock_provider "azapi" {
   mock_data "azapi_client_config" {
     defaults = {
@@ -58,9 +56,8 @@ run "service_endpoints_passed_through" {
     error_message = "service_endpoints must be an empty set, not null, when no service endpoint input is set."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -101,9 +98,8 @@ run "deprecated_service_endpoints_with_location_mapped_to_names" {
     error_message = "service_endpoints_with_location must be mapped to service names."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -134,8 +130,7 @@ run "both_service_endpoint_inputs_rejected" {
     var.hub_virtual_networks,
   ]
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }

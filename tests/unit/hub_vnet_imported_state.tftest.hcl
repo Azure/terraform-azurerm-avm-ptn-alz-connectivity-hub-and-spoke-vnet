@@ -15,8 +15,6 @@ mock_provider "azapi" {
   }
 }
 
-mock_provider "azurerm" {}
-
 mock_provider "random" {}
 
 override_resource {
@@ -91,9 +89,8 @@ run "first_post_import_plan" {
     error_message = "A subnet without service endpoints must send an empty list, matching Azure, so the imported [] is not planned as null."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -105,9 +102,8 @@ run "apply_after_import" {
     source = "./modules/hub-virtual-network-mesh"
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -138,8 +134,7 @@ run "tag_update_plan" {
     error_message = "A later tag update must preserve resource identities without reintroducing separately managed child collections into the parent body."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
