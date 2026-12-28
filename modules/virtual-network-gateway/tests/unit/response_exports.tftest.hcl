@@ -17,8 +17,6 @@ mock_provider "azapi" {
   }
 }
 
-mock_provider "azurerm" {}
-
 run "gateway_exports_only_properties_used_by_outputs" {
   command = apply
 

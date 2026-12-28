@@ -2,9 +2,9 @@ terraform {
   required_version = "~> 1.12"
 
   required_providers {
-    azurerm = {
-      source  = "hashicorp/azurerm"
-      version = "~> 4.21"
+    azapi = {
+      source  = "Azure/azapi"
+      version = "~> 2.12"
     }
     random = {
       source  = "hashicorp/random"
@@ -13,9 +13,7 @@ terraform {
   }
 }
 
-provider "azurerm" {
-  features {}
-}
+provider "azapi" {}
 
 resource "random_string" "suffix" {
   length  = 4
@@ -52,13 +50,13 @@ module "resource_groups" {
 
 module "base_firewall_policy" {
   source  = "Azure/avm-res-network-firewallpolicy/azurerm"
-  version = "0.3.3"
+  version = "0.4.0"
 
   location            = "uksouth"
   name                = "fwp-global-base-uksouth-001"
-  resource_group_name = module.resource_groups["hub_primary"].name
   enable_telemetry    = var.enable_telemetry
   firewall_policy_sku = "Standard"
+  parent_id           = module.resource_groups["hub_primary"].resource_id
   tags                = local.common_tags
 }
 

@@ -2,7 +2,7 @@ locals {
   gateway_route_table = { for key, value in var.hub_virtual_networks : key => {
     name                          = coalesce(value.virtual_network_gateways.route_table_name, local.default_names[key].virtual_network_gateway_route_table_name)
     location                      = value.location
-    resource_group_name           = local.hub_virtual_networks_resource_group_names[key]
+    parent_id                     = coalesce(value.default_parent_id, value.hub_virtual_network.parent_id)
     bgp_route_propagation_enabled = value.virtual_network_gateways.route_table_bgp_route_propagation_enabled
     } if local.gateway_route_table_enabled[key]
   }

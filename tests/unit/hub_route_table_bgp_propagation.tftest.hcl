@@ -4,8 +4,6 @@
 # route_table_user_subnets_bgp_propagation_enabled setting and that
 # the default behavior remains enabled.
 
-mock_provider "azurerm" {}
-
 mock_provider "azapi" {
   mock_data "azapi_client_config" {
     defaults = {
@@ -45,9 +43,8 @@ run "bgp_route_propagation_can_be_disabled" {
     error_message = "Hub user subnet route table must disable BGP route propagation when route_table_user_subnets_bgp_propagation_enabled is false."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -79,9 +76,8 @@ run "bgp_route_propagation_defaults_to_enabled" {
     error_message = "Hub user subnet route table must keep BGP route propagation enabled by default."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -114,8 +110,7 @@ run "bgp_route_propagation_can_be_enabled" {
     error_message = "Hub user subnet route table must enable BGP route propagation when route_table_user_subnets_bgp_propagation_enabled is true."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }

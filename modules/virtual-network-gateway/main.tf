@@ -1,54 +1,154 @@
-resource "azurerm_subnet" "vgw" {
+resource "azapi_resource" "vgw_subnet" {
   count = var.subnet_creation_enabled ? 1 : 0
 
-  name                 = "GatewaySubnet"
-  resource_group_name  = local.resource_group_name
-  virtual_network_name = local.virtual_network_name
-  address_prefixes     = [var.subnet_address_prefix]
+  name      = "GatewaySubnet"
+  parent_id = var.virtual_network_id
+  type      = "Microsoft.Network/virtualNetworks/subnets@2025-07-01"
+  body = {
+    properties = {
+      addressPrefixes                   = [var.subnet_address_prefix]
+      privateEndpointNetworkPolicies    = "Disabled"
+      privateLinkServiceNetworkPolicies = "Enabled"
+      routeTable                        = var.route_table_creation_enabled ? { id = azapi_resource.vgw_route_table[0].id } : null
+    }
+  }
+  ignore_null_property = false
+  # Azure accepts one change to a virtual network at a time.
+  locks                  = [var.virtual_network_id]
+  response_export_values = []
+  retry                  = var.retry
+
+  timeouts {
+    create = var.timeouts.create
+    delete = var.timeouts.delete
+    read   = var.timeouts.read
+    update = var.timeouts.update
+  }
 }
 
-resource "azurerm_route_table" "vgw" {
+moved {
+  from = azurerm_subnet.vgw
+  to   = azapi_resource.vgw_subnet
+}
+
+resource "azapi_resource" "vgw_route_table" {
   count = var.route_table_creation_enabled ? 1 : 0
 
-  location                      = var.location
-  name                          = coalesce(var.route_table_name, "rt-${var.name}")
-  resource_group_name           = coalesce(var.route_table_resource_group_name, local.resource_group_name)
-  bgp_route_propagation_enabled = var.route_table_bgp_route_propagation_enabled
-  tags                          = merge(var.tags, var.route_table_tags)
+  location  = var.location
+  name      = coalesce(var.route_table_name, "rt-${var.name}")
+  parent_id = "${local.resource_group_id_prefix}${coalesce(var.route_table_resource_group_name, local.resource_group_name)}"
+  type      = "Microsoft.Network/routeTables@2025-07-01"
+  body = {
+    properties = {
+      disableBgpRoutePropagation = !var.route_table_bgp_route_propagation_enabled
+      routes                     = []
+    }
+  }
+  # Routes are created outside this module. The provider sends the live routes back on update, because a
+  # request without them would delete them.
+  ignore_body_changes    = ["properties.routes"]
+  response_export_values = []
+  retry                  = var.retry
+  tags                   = merge(var.tags, var.route_table_tags)
+
+  timeouts {
+    create = var.timeouts.create
+    delete = var.timeouts.delete
+    read   = var.timeouts.read
+    update = var.timeouts.update
+  }
+
+  lifecycle {
+    ignore_changes = [body.properties.routes]
+  }
 }
 
-resource "azurerm_subnet_route_table_association" "vgw" {
-  count = var.route_table_creation_enabled ? 1 : 0
-
-  route_table_id = azurerm_route_table.vgw[0].id
-  subnet_id      = var.subnet_creation_enabled ? azurerm_subnet.vgw[0].id : var.virtual_network_gateway_subnet_id
-
-  depends_on = [
-    azurerm_subnet.vgw,
-    azurerm_route_table.vgw
-  ]
+moved {
+  from = azurerm_route_table.vgw
+  to   = azapi_resource.vgw_route_table
 }
 
-resource "azurerm_public_ip" "vgw" {
+# A subnet created by this module gets its route table in its own body.
+resource "azapi_update_resource" "vgw_subnet_route_table" {
+  count = var.route_table_creation_enabled && !var.subnet_creation_enabled ? 1 : 0
+
+  resource_id = var.virtual_network_gateway_subnet_id
+  type        = "Microsoft.Network/virtualNetworks/subnets@2025-07-01"
+  body = {
+    properties = {
+      routeTable = {
+        id = azapi_resource.vgw_route_table[0].id
+      }
+    }
+  }
+  # Azure accepts one change to a virtual network at a time.
+  locks                  = [join("/", slice(split("/", var.virtual_network_gateway_subnet_id), 0, 9))]
+  response_export_values = []
+  retry                  = var.retry
+
+  timeouts {
+    create = var.timeouts.create
+    delete = var.timeouts.delete
+    read   = var.timeouts.read
+    update = var.timeouts.update
+  }
+}
+
+# The association is a property of the subnet. It is left in place and taken over by the resources above.
+removed {
+  from = azurerm_subnet_route_table_association.vgw
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+resource "azapi_resource" "vgw_public_ip" {
   for_each = local.azurerm_public_ip
 
-  allocation_method       = each.value.allocation_method
-  location                = var.location
-  name                    = each.value.name
-  resource_group_name     = coalesce(each.value.resource_group_name, local.resource_group_name)
-  ddos_protection_mode    = each.value.ddos_protection_mode
-  ddos_protection_plan_id = each.value.ddos_protection_plan_id
-  domain_name_label       = each.value.domain_name_label
-  edge_zone               = each.value.edge_zone
-  idle_timeout_in_minutes = each.value.idle_timeout_in_minutes
-  ip_tags                 = each.value.ip_tags
-  ip_version              = each.value.ip_version
-  public_ip_prefix_id     = each.value.public_ip_prefix_id
-  reverse_fqdn            = each.value.reverse_fqdn
-  sku                     = each.value.sku
-  sku_tier                = each.value.sku_tier
-  tags                    = merge(var.tags, each.value.tags)
-  zones                   = each.value.zones
+  location             = var.location
+  name                 = each.value.name
+  parent_id            = "${local.resource_group_id_prefix}${coalesce(each.value.resource_group_name, local.resource_group_name)}"
+  type                 = "Microsoft.Network/publicIPAddresses@2025-07-01"
+  body                 = local.public_ip_bodies[each.key]
+  ignore_null_property = false
+  list_unique_id_property = {
+    "properties.ipTags" = "ipTagType"
+  }
+  # The zones are checked below instead: Azure returns them in any order.
+  replace_triggers_refs = [
+    "extendedLocation.name",
+    "sort_by(properties.ipTags || `[]`, &ipTagType)",
+    "properties.publicIPAddressVersion",
+    "properties.publicIPPrefix.id",
+    "sku.name",
+    "sku.tier",
+  ]
+  response_export_values = ["properties.ipAddress"]
+  retry                  = var.retry
+  tags                   = merge(var.tags, each.value.tags)
+
+  timeouts {
+    create = var.timeouts.create
+    delete = var.timeouts.delete
+    read   = var.timeouts.read
+    update = var.timeouts.update
+  }
+
+  lifecycle {
+    # Azure returns the zones in any order, which would show as a change in every plan.
+    ignore_changes = [body.zones]
+
+    postcondition {
+      condition     = length(coalesce(each.value.zones, [])) == 0 || toset([for zone in coalesce(try(self.body.zones, null), []) : tostring(zone)]) == toset([for zone in coalesce(each.value.zones, []) : tostring(zone)])
+      error_message = "The zones of a public IP cannot change in place. To replace the address, which gives it a new IP and cuts the connections that use it, run Terraform with `-replace` for this resource."
+    }
+  }
+}
+
+moved {
+  from = azurerm_public_ip.vgw
+  to   = azapi_resource.vgw_public_ip
 }
 
 resource "azapi_resource" "vgw" {
@@ -79,40 +179,48 @@ resource "azapi_resource" "vgw" {
   }
 }
 
-resource "azurerm_monitor_diagnostic_setting" "vgw" {
+resource "azapi_resource" "vgw_diagnostic_setting" {
   for_each = var.diagnostic_settings_virtual_network_gateway
 
-  name                           = each.value.name != null ? each.value.name : "diag-${var.name}"
-  target_resource_id             = azapi_resource.vgw.id
-  eventhub_authorization_rule_id = each.value.event_hub_authorization_rule_resource_id
-  eventhub_name                  = each.value.event_hub_name
-  log_analytics_destination_type = each.value.log_analytics_destination_type
-  log_analytics_workspace_id     = each.value.workspace_resource_id
-  partner_solution_id            = each.value.marketplace_partner_resource_id
-  storage_account_id             = each.value.storage_account_resource_id
-
-  dynamic "enabled_log" {
-    for_each = each.value.log_categories
-
-    content {
-      category = enabled_log.value
+  name      = each.value.name != null ? each.value.name : "diag-${var.name}"
+  parent_id = azapi_resource.vgw.id
+  type      = "Microsoft.Insights/diagnosticSettings@2021-05-01-preview"
+  body = {
+    properties = {
+      eventHubAuthorizationRuleId = each.value.event_hub_authorization_rule_resource_id
+      eventHubName                = each.value.event_hub_name
+      logAnalyticsDestinationType = each.value.log_analytics_destination_type
+      logs = concat(
+        [for category in sort(each.value.log_categories) : { category = category, categoryGroup = null, enabled = true }],
+        [for group in sort(each.value.log_groups) : { category = null, categoryGroup = group, enabled = true }],
+      )
+      marketplacePartnerId = each.value.marketplace_partner_resource_id
+      metrics              = [for category in sort(each.value.metric_categories) : { category = category, enabled = true }]
+      storageAccountId     = each.value.storage_account_resource_id
+      workspaceId          = each.value.workspace_resource_id
     }
   }
-  dynamic "enabled_log" {
-    for_each = each.value.log_groups
-
-    content {
-      category_group = enabled_log.value
-    }
+  ignore_null_property = false
+  # Azure returns every log group and metric category, also the disabled ones.
+  ignore_other_items_in_list = ["properties.logs", "properties.metrics"]
+  list_unique_id_property = {
+    "properties.logs"    = "category, categoryGroup"
+    "properties.metrics" = "category"
   }
+  response_export_values = []
+  retry                  = var.retry
 
-  dynamic "metric" {
-    for_each = each.value.metric_categories
-
-    content {
-      category = metric.value
-    }
+  timeouts {
+    create = var.timeouts.create
+    delete = var.timeouts.delete
+    read   = var.timeouts.read
+    update = var.timeouts.update
   }
+}
+
+moved {
+  from = azurerm_monitor_diagnostic_setting.vgw
+  to   = azapi_resource.vgw_diagnostic_setting
 }
 
 # Handle migration from azurerm_virtual_network_gateway to azapi_resource
@@ -121,119 +229,166 @@ moved {
   to   = azapi_resource.vgw
 }
 
-resource "azurerm_management_lock" "vgw" {
+resource "azapi_resource" "vgw_lock" {
   count = var.lock != null ? 1 : 0
 
-  lock_level = var.lock.kind
-  name       = coalesce(var.lock.name, "lock-${var.lock.kind}")
-  scope      = azapi_resource.vgw.id
-  notes      = var.lock.kind == "CanNotDelete" ? "Cannot delete the resource or its child resources." : "Cannot delete or modify the resource or its child resources."
+  name      = coalesce(var.lock.name, "lock-${var.lock.kind}")
+  parent_id = azapi_resource.vgw.id
+  type      = "Microsoft.Authorization/locks@2020-05-01"
+  body = {
+    properties = {
+      level = var.lock.kind
+      notes = var.lock.kind == "CanNotDelete" ? "Cannot delete the resource or its child resources." : "Cannot delete or modify the resource or its child resources."
+    }
+  }
+  response_export_values = []
+  retry                  = var.retry
+
+  timeouts {
+    create = var.timeouts.create
+    delete = var.timeouts.delete
+    read   = var.timeouts.read
+    update = var.timeouts.update
+  }
+
+  # Create the lock last and remove it first.
+  depends_on = [time_sleep.vgw_lock_removal]
 }
 
-resource "azurerm_local_network_gateway" "vgw" {
+moved {
+  from = azurerm_management_lock.vgw
+  to   = azapi_resource.vgw_lock
+}
+
+# Azure enforces a deleted lock for a few seconds more. This pause is destroyed after the lock and before the
+# resources it protects.
+resource "time_sleep" "vgw_lock_removal" {
+  count = var.lock != null ? 1 : 0
+
+  destroy_duration = "30s"
+  triggers = {
+    virtual_network_gateway_id = azapi_resource.vgw.id
+  }
+
+  depends_on = [azapi_resource.vgw_diagnostic_setting]
+}
+
+resource "azapi_resource" "vgw_local_network_gateway" {
   for_each = local.azurerm_local_network_gateway
 
-  location            = var.location
-  name                = coalesce(each.value.name, "lgw-${var.name}-${each.key}")
-  resource_group_name = coalesce(each.value.resource_group_name, local.resource_group_name)
-  address_space       = each.value.address_space
-  gateway_address     = each.value.gateway_address
-  gateway_fqdn        = each.value.gateway_fqdn
-  tags                = merge(var.tags, each.value.tags)
-
-  dynamic "bgp_settings" {
-    for_each = each.value.bgp_settings == null ? [] : ["BgpSettings"]
-
-    content {
-      asn                 = each.value.bgp_settings.asn
-      bgp_peering_address = each.value.bgp_settings.bgp_peering_address
-      peer_weight         = each.value.bgp_settings.peer_weight
+  location  = var.location
+  name      = coalesce(each.value.name, "lgw-${var.name}-${each.key}")
+  parent_id = "${local.resource_group_id_prefix}${coalesce(each.value.resource_group_name, local.resource_group_name)}"
+  type      = "Microsoft.Network/localNetworkGateways@2025-07-01"
+  body = {
+    properties = {
+      bgpSettings = each.value.bgp_settings == null ? null : {
+        asn               = each.value.bgp_settings.asn
+        bgpPeeringAddress = each.value.bgp_settings.bgp_peering_address
+        peerWeight        = coalesce(each.value.bgp_settings.peer_weight, 0)
+      }
+      fqdn             = each.value.gateway_fqdn
+      gatewayIpAddress = each.value.gateway_address
+      localNetworkAddressSpace = {
+        addressPrefixes = coalesce(each.value.address_space, [])
+      }
     }
+  }
+  ignore_null_property   = false
+  response_export_values = []
+  retry                  = var.retry
+  tags                   = merge(var.tags, each.value.tags)
+
+  timeouts {
+    create = var.timeouts.create
+    delete = var.timeouts.delete
+    read   = var.timeouts.read
+    update = var.timeouts.update
   }
 }
 
-resource "azurerm_virtual_network_gateway_connection" "vgw" {
+moved {
+  from = azurerm_local_network_gateway.vgw
+  to   = azapi_resource.vgw_local_network_gateway
+}
+
+resource "azapi_resource" "vgw_connection" {
   for_each = local.azurerm_virtual_network_gateway_connection
 
-  location                           = var.location
-  name                               = coalesce(each.value.name, "con-${var.name}-${each.key}")
-  resource_group_name                = coalesce(each.value.resource_group_name, local.resource_group_name)
-  type                               = each.value.type
-  virtual_network_gateway_id         = azapi_resource.vgw.id
-  authorization_key                  = try(local.azurerm_virtual_network_gateway_connection_sensitive[each.key].authorization_key, null)
-  bgp_enabled                        = try(each.value.enable_bgp, null)
-  connection_mode                    = try(each.value.connection_mode, null)
-  connection_protocol                = try(each.value.connection_protocol, null)
-  dpd_timeout_seconds                = try(each.value.dpd_timeout_seconds, null)
-  egress_nat_rule_ids                = try(each.value.egress_nat_rule_ids, null)
-  express_route_circuit_id           = try(each.value.express_route_circuit_id, null)
-  express_route_gateway_bypass       = try(each.value.express_route_gateway_bypass, null)
-  ingress_nat_rule_ids               = try(each.value.ingress_nat_rule_ids, null)
-  local_azure_ip_address_enabled     = try(each.value.local_azure_ip_address_enabled, null)
-  local_network_gateway_id           = try(azurerm_local_network_gateway.vgw[trimprefix(each.key, "lgw-")].id, each.value.local_network_gateway_id, null)
-  peer_virtual_network_gateway_id    = try(each.value.peer_virtual_network_gateway_id, null)
-  private_link_fast_path_enabled     = try(each.value.private_link_fast_path_enabled, null)
-  routing_weight                     = each.value.routing_weight
-  shared_key                         = try(local.azurerm_virtual_network_gateway_connection_sensitive[each.key].shared_key, null)
-  tags                               = merge(var.tags, each.value.tags)
-  use_policy_based_traffic_selectors = try(each.value.use_policy_based_traffic_selectors, null)
-
-  dynamic "custom_bgp_addresses" {
-    for_each = try(each.value.custom_bgp_addresses, null) == null ? [] : ["CustomBgpAddresses"]
-
-    content {
-      primary   = each.value.custom_bgp_addresses.primary
-      secondary = each.value.custom_bgp_addresses.secondary
-    }
+  location  = var.location
+  name      = coalesce(each.value.name, "con-${var.name}-${each.key}")
+  parent_id = local.virtual_network_gateway_connection_parent_ids[each.key]
+  type      = "Microsoft.Network/connections@2024-07-01"
+  body = {
+    properties = local.virtual_network_gateway_connection_properties[each.key]
   }
-
-  dynamic "ipsec_policy" {
-    for_each = try(each.value.ipsec_policy, null) == null ? [] : ["IPSecPolicy"]
-
-    content {
-      dh_group         = each.value.ipsec_policy.dh_group
-      ike_encryption   = each.value.ipsec_policy.ike_encryption
-      ike_integrity    = each.value.ipsec_policy.ike_integrity
-      ipsec_encryption = each.value.ipsec_policy.ipsec_encryption
-      ipsec_integrity  = each.value.ipsec_policy.ipsec_integrity
-      pfs_group        = each.value.ipsec_policy.pfs_group
-      sa_datasize      = each.value.ipsec_policy.sa_datasize
-      sa_lifetime      = each.value.ipsec_policy.sa_lifetime
-    }
+  replace_triggers_refs = [
+    "properties.connectionType",
+    "properties.peer.id",
+    "properties.virtualNetworkGateway1.id",
+    "properties.virtualNetworkGateway2.id",
+  ]
+  response_export_values = []
+  retry                  = var.retry
+  sensitive_body = {
+    properties = local.virtual_network_gateway_connection_sensitive_properties[each.key]
   }
+  sensitive_body_version = local.virtual_network_gateway_connection_sensitive_versions[each.key]
+  tags                   = merge(var.tags, each.value.tags)
 
-  dynamic "traffic_selector_policy" {
-    for_each = try(each.value.traffic_selector_policy, null) == null ? [] : each.value.traffic_selector_policy
-
-    content {
-      local_address_cidrs  = traffic_selector_policy.value.local_address_prefixes
-      remote_address_cidrs = traffic_selector_policy.value.remote_address_prefixes
-    }
+  timeouts {
+    create = var.timeouts.create
+    delete = var.timeouts.delete
+    read   = var.timeouts.read
+    update = var.timeouts.update
   }
 }
 
-resource "azurerm_express_route_circuit_peering" "vgw" {
+moved {
+  from = azurerm_virtual_network_gateway_connection.vgw
+  to   = azapi_resource.vgw_connection
+}
+
+resource "azapi_resource" "vgw_express_route_circuit_peering" {
   for_each = local.azurerm_express_route_circuit_peering
 
-  express_route_circuit_name    = each.value.express_route_circuit_name
-  peering_type                  = each.value.peering_type
-  resource_group_name           = coalesce(each.value.resource_group_name, local.resource_group_name)
-  vlan_id                       = each.value.vlan_id
-  ipv4_enabled                  = each.value.ipv4_enabled
-  peer_asn                      = each.value.peer_asn
-  primary_peer_address_prefix   = each.value.primary_peer_address_prefix
-  route_filter_id               = each.value.route_filter_id
-  secondary_peer_address_prefix = each.value.secondary_peer_address_prefix
-  shared_key                    = local.azurerm_express_route_circuit_peering_sensitive[each.key].shared_key
-
-  dynamic "microsoft_peering_config" {
-    for_each = each.value.microsoft_peering_config == null ? [] : ["MicrosoftPeeringConfig"]
-
-    content {
-      advertised_public_prefixes = each.value.microsoft_peering_config.advertised_public_prefixes
-      advertised_communities     = each.value.microsoft_peering_config.advertised_communities
-      customer_asn               = each.value.microsoft_peering_config.customer_asn
-      routing_registry_name      = each.value.microsoft_peering_config.routing_registry_name
+  name      = each.value.peering_type
+  parent_id = var.express_route_circuits[each.key].id
+  type      = "Microsoft.Network/expressRouteCircuits/peerings@2025-07-01"
+  body = {
+    properties = {
+      microsoftPeeringConfig = each.value.microsoft_peering_config == null ? null : {
+        advertisedCommunities    = each.value.microsoft_peering_config.advertised_communities
+        advertisedPublicPrefixes = each.value.microsoft_peering_config.advertised_public_prefixes
+        customerASN              = each.value.microsoft_peering_config.customer_asn
+        routingRegistryName      = each.value.microsoft_peering_config.routing_registry_name
+      }
+      peerASN                    = each.value.peer_asn
+      peeringType                = each.value.peering_type
+      primaryPeerAddressPrefix   = each.value.primary_peer_address_prefix
+      routeFilter                = each.value.route_filter_id == null ? null : { id = each.value.route_filter_id }
+      secondaryPeerAddressPrefix = each.value.secondary_peer_address_prefix
+      state                      = each.value.ipv4_enabled ? "Enabled" : "Disabled"
+      vlanId                     = each.value.vlan_id
     }
   }
+  ignore_null_property   = false
+  response_export_values = []
+  retry                  = var.retry
+  sensitive_body = {
+    properties = local.express_route_circuit_peering_sensitive_properties[each.key]
+  }
+  sensitive_body_version = local.express_route_circuit_peering_sensitive_versions[each.key]
+
+  timeouts {
+    create = var.timeouts.create
+    delete = var.timeouts.delete
+    read   = var.timeouts.read
+    update = var.timeouts.update
+  }
+}
+
+moved {
+  from = azurerm_express_route_circuit_peering.vgw
+  to   = azapi_resource.vgw_express_route_circuit_peering
 }

@@ -9,9 +9,9 @@ terraform {
   required_version = "~> 1.12"
 
   required_providers {
-    azurerm = {
-      source  = "hashicorp/azurerm"
-      version = "~> 4.21"
+    azapi = {
+      source  = "Azure/azapi"
+      version = "~> 2.12"
     }
     random = {
       source  = "hashicorp/random"
@@ -20,9 +20,7 @@ terraform {
   }
 }
 
-provider "azurerm" {
-  features {}
-}
+provider "azapi" {}
 
 resource "random_string" "suffix" {
   length  = 4
@@ -59,13 +57,13 @@ module "resource_groups" {
 
 module "base_firewall_policy" {
   source  = "Azure/avm-res-network-firewallpolicy/azurerm"
-  version = "0.3.3"
+  version = "0.4.0"
 
   location            = "uksouth"
   name                = "fwp-global-base-uksouth-001"
-  resource_group_name = module.resource_groups["hub_primary"].name
   enable_telemetry    = var.enable_telemetry
   firewall_policy_sku = "Standard"
+  parent_id           = module.resource_groups["hub_primary"].resource_id
   tags                = local.common_tags
 }
 
@@ -110,7 +108,7 @@ The following requirements are needed by this module:
 
 - <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) (~> 1.12)
 
-- <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) (~> 4.21)
+- <a name="requirement_azapi"></a> [azapi](#requirement\_azapi) (~> 2.12)
 
 - <a name="requirement_random"></a> [random](#requirement\_random) (~> 3.7)
 
@@ -163,7 +161,7 @@ The following Modules are called:
 
 Source: Azure/avm-res-network-firewallpolicy/azurerm
 
-Version: 0.3.3
+Version: 0.4.0
 
 ### <a name="module_resource_groups"></a> [resource\_groups](#module\_resource\_groups)
 

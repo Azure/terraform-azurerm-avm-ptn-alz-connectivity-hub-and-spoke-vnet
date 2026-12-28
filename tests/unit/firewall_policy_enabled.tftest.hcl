@@ -10,8 +10,6 @@ mock_provider "azapi" {
   }
 }
 
-mock_provider "azurerm" {}
-
 mock_provider "random" {}
 
 override_module {
@@ -65,9 +63,8 @@ run "firewall_enabled_policy_disabled" {
     error_message = "Firewall policy must not be created when enabled_resources.firewall_policy is false."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -107,9 +104,8 @@ run "firewall_and_policy_enabled" {
     error_message = "Firewall policy should be created when enabled_resources.firewall_policy is true."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
 
@@ -153,8 +149,7 @@ run "firewall_policy_disabled_with_external_policy_id" {
     error_message = "External firewall policy ID should be preserved when module-managed firewall policy creation is disabled."
   }
   providers = {
-    azapi   = azapi
-    azurerm = azurerm
-    random  = random
+    azapi  = azapi
+    random = random
   }
 }
